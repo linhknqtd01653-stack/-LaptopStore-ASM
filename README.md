@@ -30,8 +30,9 @@ Sau đó mở trình duyệt truy cập:
 - Trang chủ: `http://localhost:8080/index.html`
 - Danh sách sản phẩm: `http://localhost:8080/products.html`
 - Đăng nhập / Đăng ký: `http://localhost:8080/login.html` / `http://localhost:8080/register.html`
-- Quản lý sản phẩm (Admin): `http://localhost:8080/admin.html`
-- Giỏ hàng: `http://localhost:8080/cart.html`
+- Giỏ hàng & Thanh toán DEMO: `http://localhost:8080/cart.html` / `http://localhost:8080/checkout.html`
+- Đơn hàng của tôi: `http://localhost:8080/orders.html`
+- Quản trị SP & Đơn hàng (Admin): `http://localhost:8080/admin.html`
 
 **Tài khoản mẫu mặc định:**
 - **Admin:** `admin` (hoặc `admin@laptopstore.vn`) / `Admin@123`
@@ -125,9 +126,12 @@ LaptopStore-ASM/
 │   ├── register.html
 │   ├── admin.html
 │   ├── cart.html
+│   ├── checkout.html           # Xác nhận đơn & VietQR/COD (DEMO)
+│   ├── order-success.html      # Trang xác nhận sau thanh toán
+│   ├── orders.html             # Đơn hàng của tôi (theo user)
 │   ├── css/style.css
-│   ├── js/                     # data.js, storage.js, validation.js, auth.js, products.js, cart.js, ui.js
-│   └── assets/                 # Logo, banner và ảnh SVG cho các mẫu laptop
+│   ├── js/                     # data, storage, validation, auth, products, cart, ui, theme, toast, orders
+│   └── assets/                 # Logo, banner và 19 file ảnh (.jpg studio + .svg dự phòng)
 ├── LaptopStore-UnitTest/       # Y3: Dự án Maven Unit Test (JUnit 5 + JaCoCo)
 ├── LaptopStore-SeleniumTest/   # Y4: Dự án Maven Selenium POM + ExtentReports
 ├── Documents/                  # Y2: Business Rules, Test Plan, Test Cases, RAG Retriever
@@ -142,20 +146,21 @@ LaptopStore-ASM/
 ---
 
 ## 10. Các Chức năng Đã Hoàn thành & Kết quả Kiểm thử Thực tế
-- **Giao diện Sáng / Tối (Light Mode & Dark Mode):** Nút chuyển đổi có icon mặt trời/mặt trăng trên thanh điều hướng (`#btn-theme-toggle`), tự lưu trạng thái qua `localStorage` (`laptopstore_theme`) và giữ nguyên trên cả 7 trang khi tải lại hoặc chuyển trang.
+- **Giao diện Sáng / Tối (Light Mode & Dark Mode):** Nút chuyển đổi có icon mặt trời/mặt trăng trên thanh điều hướng (`#btn-theme-toggle`), tự lưu trạng thái qua `localStorage` (`laptopstore_theme`) và giữ nguyên trên toàn bộ **10 trang** (7 trang gốc + `checkout.html`, `order-success.html`, `orders.html`) khi tải lại hoặc chuyển trang.
 - **Trang chủ & Danh sách sản phẩm:** Logo gradient, Navbar kính mờ sticky (có menu hamburger trên mobile), Banner Flagship với ảnh studio thực tế, khu vực **Thương hiệu nổi bật**, **Sản phẩm bán chạy**, **Banner Khuyến mãi**, **Sản phẩm nổi bật**, thanh cam kết dịch vụ, tìm kiếm theo tên/mã, lọc theo 7 thương hiệu (hỗ trợ `?brand=...`), sắp xếp giá tăng/giảm, chip thông số CPU/RAM/SSD/GPU, giá gốc/giảm giá.
 - **Đăng ký & Đăng nhập:** Kiểm tra bỏ trống, định dạng email, chống trùng email/username, chính sách mật khẩu mạnh (`>= 8` ký tự gồm hoa, thường, số, ký tự đặc biệt), xác nhận mật khẩu, phân quyền Admin/User, chuyển hướng theo vai trò, đăng xuất.
 - **Quản lý sản phẩm (Admin CRUD Dashboard):** 3 thẻ thống kê (Số SP `/8`, Tổng tồn kho, **Tổng giá trị tồn kho**), thêm/sửa/xóa có modal xác nhận, tìm kiếm + **lọc theo thương hiệu ngay trên Admin**, ảnh thumbnail, gợi ý ảnh mẫu (`datalist`), chặn mã trùng, tên trống, giá `<= 0`, tồn kho âm và giới hạn tối đa **8 sản phẩm**.
-- **Giỏ hàng (2 cột):** Bảng sản phẩm có ảnh thumbnail, cộng dồn, tăng/giảm số lượng, xóa từng món hoặc xóa toàn bộ, thẻ Tóm tắt đơn hàng (số lượng, tạm tính, miễn phí ship, tổng tiền), kiểm tra đủ tồn kho khi đặt hàng.
+- **Giỏ hàng & Thanh toán DEMO (`cart.html`, `checkout.html`, `order-success.html`, `orders.html`):** Hỗ trợ tăng/giảm số lượng, nút *"Tiến hành thanh toán"*, kiểm tra thông tin nhận hàng & tồn kho, tạo mã đơn `ORD-YYYYMMDD-XXX` (có `idempotencyKey` chống đặt trùng), chế độ **VietQR / COD DEMO** (không tự bịa số tài khoản/QR giả, không tự đánh dấu `PAID` khi khách bấm báo chuyển khoản), trang xác nhận thành công, và **"Đơn hàng của tôi"** cô lập theo từng tài khoản.
+- **Quản lý đơn hàng Admin (`admin.html`):** Tab *Quản lý đơn hàng* riêng với 4 thẻ thống kê, tìm kiếm/lọc theo trạng thái đơn & trạng thái thanh toán tách biệt, xác nhận thanh toán thủ công DEMO bắt buộc ghi chú đối soát (trừ tồn kho & xóa đúng sản phẩm đã mua khỏi giỏ 1 lần duy nhất), cập nhật tiến độ giao hàng và hoàn tồn kho khi hủy đơn đã thanh toán.
+- **Hệ thống Toast Notification (`js/toast.js`):** Dùng chung toàn website ở góc dưới bên phải, 4 trạng thái (xanh lá/đỏ/vàng/xanh dương), icon SVG, nút `×`, tự ẩn ~3.2s, xếp chồng không đè, hỗ trợ Light/Dark Mode, Responsive và không dùng `alert()`.
 
 ### Tóm tắt kết quả chạy thử thực tế gần nhất
 | Bộ kiểm thử | Lệnh chạy | Passed | Failed | Skipped | Báo cáo |
 |---|---|---:|---:|---:|---|
-| Website HTTP & Chrome DOM (`verify_website.py`) | `python .../verify_website.py` | 19 assets (9 `.jpg` + 10 `.svg`) + 7 trang | 0 | 0 | Log terminal |
-| Unit Test (`LaptopStore-UnitTest`) | `mvn clean test` | 48 | 0 | 0 | `Reports/jacoco/index.html` |
-| Unit Smoke Test (`-Dgroups=smoke`) | `mvn test -Dgroups=smoke` | 7 | 0 | 0 | Surefire console |
-| Selenium UI Test (`LaptopStore-SeleniumTest`) | `mvn clean test -Dheadless=true` | 31 | 0 | 0 | `Reports/Selenium-ExtentReport.html` |
-| Selenium Smoke Test (`-Dgroups=smoke`) | `mvn test -Dgroups=smoke -Dheadless=true` | 9 | 0 | 0 | Surefire console *(báo cáo smoke riêng không ghi đè ExtentReport 31 test)* |
+| Unit Test (`LaptopStore-UnitTest`) | `mvn clean test` | 60 | 0 | 0 | `Reports/jacoco/index.html` *(100% class, 85.01% line)* |
+| Unit Smoke Test (`-Dgroups=smoke`) | `mvn test -Dgroups=smoke` | 9 | 0 | 0 | Surefire console |
+| Selenium UI Test (`LaptopStore-SeleniumTest`) | `mvn clean test -Dheadless=true` | 37 | 0 | 0 | `Reports/Selenium-ExtentReport.html` |
+| Selenium Smoke Test (`-Dgroups=smoke`) | `mvn test -Dgroups=smoke -Dheadless=true` | 11 | 0 | 0 | Surefire console *(báo cáo smoke riêng không ghi đè ExtentReport 37 test)* |
 
 > **Lưu ý môi trường trên máy hiện tại:** OpenJDK 17 (`C:\Users\ENDLESS\.tools\jdk-17-dist\jdk-17.0.21.1+2`) và Apache Maven 3.9.9 (`C:\Users\ENDLESS\.tools\maven-dist\apache-maven-3.9.9`) đã được cài đặt cục bộ. Nếu mở PowerShell mới mà chưa cấu hình biến môi trường hệ thống, chạy trước:
 > ```powershell

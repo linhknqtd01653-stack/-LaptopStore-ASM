@@ -44,6 +44,7 @@
 
   <footer id="site-footer" class="site-footer"></footer>
 
+  <script src="js/toast.js"></script>
   <script src="js/data.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/validation.js"></script>
@@ -78,17 +79,26 @@
         if (hasSort) sortSelect.value = sortParam;
       }
 
+      let lastEmptyQuery = "";
+
       function renderList() {
-        const items = LaptopStoreProducts.queryProducts({
+        const query = {
           search: searchInput.value,
           brand: brandFilter.value,
           sort: sortSelect.value
-        });
+        };
+        const items = LaptopStoreProducts.queryProducts(query);
         countInfo.textContent = `Đang hiển thị ${items.length} / tối đa 8 sản phẩm`;
         if (items.length === 0) {
           grid.innerHTML = `<div class="card"><p>Không tìm thấy laptop phù hợp với tiêu chí tìm kiếm.</p></div>`;
+          const emptyKey = `${query.search.trim().toLowerCase()}|${query.brand}`;
+          if (emptyKey !== lastEmptyQuery) {
+            lastEmptyQuery = emptyKey;
+            LaptopStoreToast.warning("Không tìm thấy laptop phù hợp với tiêu chí tìm kiếm.");
+          }
           return;
         }
+        lastEmptyQuery = "";
         grid.innerHTML = items.map(LaptopStoreUI.createProductCardHtml).join("");
       }
 
@@ -108,6 +118,11 @@
         if (!btn) return;
         const result = LaptopStoreCart.addToCart(btn.dataset.id, 1);
         LaptopStoreUI.showAlert("products-alert", result.message, result.success ? "success" : "error");
+        if (result.success) {
+          LaptopStoreToast.success(result.message);
+        } else {
+          LaptopStoreToast.error(result.message);
+        }
         LaptopStoreUI.updateCartBadge();
       });
 

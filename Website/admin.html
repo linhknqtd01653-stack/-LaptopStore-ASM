@@ -21,11 +21,22 @@
     <section id="admin-panel" style="display: none;">
       <div class="section-header">
         <div>
-          <h1 class="section-title">Quản lý sản phẩm Laptop (CRUD)</h1>
-          <p class="section-subtitle">Bảng điều khiển quản trị kho hàng — giới hạn tối đa 8 sản phẩm</p>
+          <h1 class="section-title">Bảng điều khiển Quản trị (Admin)</h1>
+          <p class="section-subtitle">Quản lý kho laptop (tối đa 8 sản phẩm) &amp; Quản lý đơn hàng / đối soát thanh toán DEMO</p>
         </div>
         <button id="btn-reset-data" type="button" class="btn btn-secondary">Khôi phục dữ liệu mẫu</button>
       </div>
+
+      <div class="admin-tabs" role="tablist">
+        <button id="tab-btn-products" type="button" class="admin-tab-btn active" role="tab" aria-selected="true">
+          Quản lý sản phẩm
+        </button>
+        <button id="tab-btn-orders" type="button" class="admin-tab-btn" role="tab" aria-selected="false">
+          Quản lý đơn hàng <span id="admin-pending-orders-badge" class="admin-tab-badge">0</span>
+        </button>
+      </div>
+
+      <div id="admin-products-tab">
 
       <div class="stats-row">
         <div class="stat-card">
@@ -143,8 +154,88 @@
           </table>
         </div>
       </div>
+      </div>
+
+      <div id="admin-orders-tab" style="display: none;">
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-label">Tổng số đơn hàng</div>
+            <div id="order-stat-total" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Đơn chờ thanh toán / xác nhận</div>
+            <div id="order-stat-pending" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Đơn đã xác nhận thanh toán</div>
+            <div id="order-stat-paid" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Doanh thu đã xác nhận (DEMO)</div>
+            <div id="order-stat-revenue" class="stat-value" style="font-size: 21px;">0 ₫</div>
+          </div>
+        </div>
+
+        <div id="order-admin-alert" class="alert" role="alert"></div>
+
+        <div class="card">
+          <div class="section-header" style="margin-bottom: 16px;">
+            <div>
+              <h2 style="font-size: 18px;">Danh sách đơn hàng &amp; Đối soát thanh toán</h2>
+              <p class="section-subtitle" style="font-size: 13px;">Tách biệt trạng thái thanh toán và trạng thái giao hàng • Xác nhận thanh toán DEMO ghi nhận thủ công</p>
+            </div>
+            <div class="admin-toolbar">
+              <input id="admin-order-search" type="text" class="form-control" style="width: 220px;" placeholder="Tìm mã đơn hoặc tên khách..." />
+              <select id="admin-order-status-filter" class="form-control" style="width: 175px;" aria-label="Lọc trạng thái đơn hàng">
+                <option value="ALL">Tất cả TT đơn</option>
+                <option value="PENDING_CONFIRMATION">Chờ xác nhận</option>
+                <option value="PROCESSING">Đang xử lý</option>
+                <option value="SHIPPING">Đang giao hàng</option>
+                <option value="COMPLETED">Đã hoàn thành</option>
+                <option value="CANCELLED">Đã hủy</option>
+              </select>
+              <select id="admin-payment-status-filter" class="form-control" style="width: 175px;" aria-label="Lọc trạng thái thanh toán">
+                <option value="ALL">Tất cả TT thanh toán</option>
+                <option value="PENDING">Chờ thanh toán</option>
+                <option value="PAID">Đã thanh toán</option>
+                <option value="FAILED">Thanh toán thất bại</option>
+                <option value="REFUNDED">Đã hoàn tiền (DEMO)</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã đơn</th>
+                  <th>Khách hàng &amp; Địa chỉ</th>
+                  <th>Sản phẩm</th>
+                  <th>Tổng tiền</th>
+                  <th>Phương thức</th>
+                  <th>TT Thanh toán</th>
+                  <th>TT Đơn hàng</th>
+                  <th>Thời gian đặt</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="admin-orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
+
+  <!-- Order Detail Modal -->
+  <div id="admin-order-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box modal-box-lg">
+      <div class="section-header" style="margin-bottom: 14px;">
+        <h2 id="admin-order-modal-title" style="font-size: 20px;">Chi tiết đơn hàng</h2>
+        <button id="btn-close-admin-order-modal" type="button" class="btn btn-secondary btn-sm">Đóng</button>
+      </div>
+      <div id="admin-order-modal-body"></div>
+    </div>
+  </div>
 
   <!-- Custom Confirm Modal -->
   <div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true">
@@ -160,6 +251,7 @@
 
   <footer id="site-footer" class="site-footer"></footer>
 
+  <script src="js/toast.js"></script>
   <script src="js/data.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/validation.js"></script>
@@ -167,6 +259,7 @@
   <script src="js/products.js"></script>
   <script src="js/cart.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/orders.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       LaptopStoreUI.renderHeader("admin");
@@ -178,6 +271,7 @@
       if (!LaptopStoreAuth.isAdmin()) {
         accessDeniedEl.style.display = "block";
         adminPanelEl.style.display = "none";
+        LaptopStoreToast.error("Bạn không đủ quyền truy cập trang quản trị.");
         return;
       }
 
@@ -185,6 +279,31 @@
 
       let editingId = null;
       let pendingDeleteId = null;
+      let activeOrderModalId = null;
+      let lastEmptyOrderQuery = "";
+
+      const tabBtnProducts = document.getElementById("tab-btn-products");
+      const tabBtnOrders = document.getElementById("tab-btn-orders");
+      const productsTabPane = document.getElementById("admin-products-tab");
+      const ordersTabPane = document.getElementById("admin-orders-tab");
+
+      function switchAdminTab(tab) {
+        const showOrders = tab === "orders";
+        tabBtnProducts.classList.toggle("active", !showOrders);
+        tabBtnOrders.classList.toggle("active", showOrders);
+        tabBtnProducts.setAttribute("aria-selected", String(!showOrders));
+        tabBtnOrders.setAttribute("aria-selected", String(showOrders));
+        productsTabPane.style.display = showOrders ? "none" : "block";
+        ordersTabPane.style.display = showOrders ? "block" : "none";
+        if (showOrders) {
+          renderOrdersTab();
+        } else {
+          renderAdminTable();
+        }
+      }
+
+      tabBtnProducts.addEventListener("click", () => switchAdminTab("products"));
+      tabBtnOrders.addEventListener("click", () => switchAdminTab("orders"));
 
       const form = document.getElementById("product-form");
       const formTitle = document.getElementById("form-title");
@@ -276,8 +395,11 @@
 
         LaptopStoreUI.showAlert("admin-alert", res.message, res.success ? "success" : "error");
         if (res.success) {
+          LaptopStoreToast.success(res.message);
           resetFormMode();
           renderAdminTable();
+        } else {
+          LaptopStoreToast.error(res.message);
         }
       });
 
@@ -334,6 +456,11 @@
         deleteModal.classList.remove("open");
         pendingDeleteId = null;
         LaptopStoreUI.showAlert("admin-alert", res.message, res.success ? "success" : "error");
+        if (res.success) {
+          LaptopStoreToast.success(res.message);
+        } else {
+          LaptopStoreToast.error(res.message);
+        }
         LaptopStoreUI.updateCartBadge();
         resetFormMode();
         renderAdminTable();
@@ -347,9 +474,343 @@
         renderAdminTable();
         LaptopStoreUI.updateCartBadge();
         LaptopStoreUI.showAlert("admin-alert", "Đã khôi phục 7 sản phẩm mẫu ban đầu.", "success");
+        LaptopStoreToast.info("Đã khôi phục 7 sản phẩm mẫu (lịch sử đơn hàng vẫn được giữ nguyên).");
       });
 
+      // ============================
+      // Quản lý đơn hàng (Admin)
+      // ============================
+      const orderSearchInput = document.getElementById("admin-order-search");
+      const orderStatusFilter = document.getElementById("admin-order-status-filter");
+      const paymentStatusFilter = document.getElementById("admin-payment-status-filter");
+      const ordersTbody = document.getElementById("admin-orders-tbody");
+      const orderModal = document.getElementById("admin-order-modal");
+      const orderModalBody = document.getElementById("admin-order-modal-body");
+
+      function updateOrderSummaryStats() {
+        const allOrders = LaptopStoreOrders.getAllOrders();
+        const pendingOrders = allOrders.filter(
+          (o) =>
+            o.orderStatus !== "CANCELLED" &&
+            (o.orderStatus === "PENDING_CONFIRMATION" || o.paymentStatus === "PENDING")
+        );
+        const paidOrders = allOrders.filter((o) => o.paymentStatus === "PAID");
+        const revenue = paidOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
+        document.getElementById("admin-pending-orders-badge").textContent = String(pendingOrders.length);
+        document.getElementById("order-stat-total").textContent = String(allOrders.length);
+        document.getElementById("order-stat-pending").textContent = String(pendingOrders.length);
+        document.getElementById("order-stat-paid").textContent = String(paidOrders.length);
+        document.getElementById("order-stat-revenue").textContent = LaptopStoreStorage.formatCurrency(revenue);
+      }
+
+      function renderOrdersTab() {
+        updateOrderSummaryStats();
+        const query = {
+          search: orderSearchInput.value,
+          orderStatus: orderStatusFilter.value,
+          paymentStatus: paymentStatusFilter.value
+        };
+        const list = LaptopStoreOrders.queryOrders(query);
+
+        if (list.length === 0) {
+          ordersTbody.innerHTML = `<tr><td colspan="9" style="text-align: center;">Không tìm thấy đơn hàng nào phù hợp.</td></tr>`;
+          const key = `${query.search.trim().toLowerCase()}|${query.orderStatus}|${query.paymentStatus}`;
+          if ((query.search.trim() || query.orderStatus !== "ALL" || query.paymentStatus !== "ALL") && key !== lastEmptyOrderQuery) {
+            lastEmptyOrderQuery = key;
+            LaptopStoreToast.warning("Không tìm thấy đơn hàng phù hợp.");
+          }
+          return;
+        }
+        lastEmptyOrderQuery = "";
+
+        ordersTbody.innerHTML = list
+          .map((o) => {
+            const itemsSummary = o.items
+              .map((it) => `${it.name} (x${it.quantity} • ${LaptopStoreStorage.formatCurrency(it.unitPrice)})`)
+              .join("<br />");
+            return `
+              <tr data-order-id="${LaptopStoreUI.escapeHtml(o.id)}">
+                <td><strong>${LaptopStoreUI.escapeHtml(o.id)}</strong></td>
+                <td>
+                  <strong>${LaptopStoreUI.escapeHtml(o.customerName)}</strong><br />
+                  <small>${LaptopStoreUI.escapeHtml(o.customerPhone)}</small><br />
+                  <small style="color: var(--text-muted);">${LaptopStoreUI.escapeHtml(o.shippingAddress)}</small>
+                </td>
+                <td style="font-size: 13px;">${itemsSummary}</td>
+                <td><strong>${LaptopStoreStorage.formatCurrency(o.totalAmount)}</strong></td>
+                <td style="font-size: 13px;">${LaptopStoreUI.escapeHtml(o.paymentMethod)}</td>
+                <td>${LaptopStoreOrders.getPaymentStatusBadgeHtml(o.paymentStatus)}</td>
+                <td>${LaptopStoreOrders.getOrderStatusBadgeHtml(o.orderStatus)}</td>
+                <td style="font-size: 12.5px;">${LaptopStoreUI.escapeHtml(LaptopStoreStorage.formatDateTime(o.createdAt))}</td>
+                <td>
+                  <button type="button" class="btn btn-outline btn-sm btn-view-order" data-id="${LaptopStoreUI.escapeHtml(o.id)}">
+                    Chi tiết &amp; Xử lý
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      function openAdminOrderModal(orderId) {
+        const lookup = LaptopStoreOrders.getOrderByIdForCurrentUser(orderId);
+        if (!lookup.allowed || !lookup.order) {
+          LaptopStoreToast.error("Không tìm thấy đơn hàng.");
+          return;
+        }
+        const o = lookup.order;
+        activeOrderModalId = o.id;
+        document.getElementById("admin-order-modal-title").textContent = `Đơn hàng ${o.id}`;
+
+        const canConfirmPay = o.paymentStatus === "PENDING" && o.orderStatus !== "CANCELLED";
+        const canModifyOrder = o.orderStatus !== "CANCELLED";
+
+        orderModalBody.innerHTML = `
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+            ${LaptopStoreOrders.getPaymentStatusBadgeHtml(o.paymentStatus)}
+            ${LaptopStoreOrders.getOrderStatusBadgeHtml(o.orderStatus)}
+            <span class="status-badge status-info">${o.stockDeducted ? (o.stockRestored ? "Đã hoàn kho" : "Đã trừ tồn kho") : "Chưa trừ tồn kho"}</span>
+          </div>
+
+          <div class="order-meta-grid">
+            <div class="order-meta-box">
+              <div style="color: var(--text-muted); font-size: 12px;">Khách hàng &amp; Tài khoản</div>
+              <strong>${LaptopStoreUI.escapeHtml(o.customerName)}</strong> (${LaptopStoreUI.escapeHtml(o.username)})<br />
+              <span>SĐT: ${LaptopStoreUI.escapeHtml(o.customerPhone)}</span>
+            </div>
+            <div class="order-meta-box">
+              <div style="color: var(--text-muted); font-size: 12px;">Địa chỉ giao hàng</div>
+              <strong>${LaptopStoreUI.escapeHtml(o.shippingAddress)}</strong><br />
+              ${o.customerNote ? `<small>Ghi chú: ${LaptopStoreUI.escapeHtml(o.customerNote)}</small>` : ""}
+            </div>
+            <div class="order-meta-box">
+              <div style="color: var(--text-muted); font-size: 12px;">Thanh toán (${LaptopStoreUI.escapeHtml(o.paymentMethod)})</div>
+              <strong>Tổng: ${LaptopStoreStorage.formatCurrency(o.totalAmount)}</strong><br />
+              <small>${o.customerReportedTransfer ? "Khách đã bấm báo chuyển khoản — chờ đối soát" : "Chưa có báo chuyển khoản từ khách"}</small>
+              ${o.paymentVerificationNote ? `<br /><small>Đối soát (${LaptopStoreUI.escapeHtml(o.paymentVerificationMode)}): ${LaptopStoreUI.escapeHtml(o.paymentVerificationNote)}</small>` : ""}
+            </div>
+            <div class="order-meta-box">
+              <div style="color: var(--text-muted); font-size: 12px;">Thời gian đặt hàng</div>
+              <strong>${LaptopStoreUI.escapeHtml(LaptopStoreStorage.formatDateTime(o.createdAt))}</strong><br />
+              ${o.paidAt ? `<small>Xác nhận TT: ${LaptopStoreUI.escapeHtml(LaptopStoreStorage.formatDateTime(o.paidAt))}</small>` : ""}
+            </div>
+          </div>
+
+          <h3 style="font-size: 15px; margin-bottom: 8px;">Sản phẩm trong đơn (snapshot lúc mua)</h3>
+          <div class="table-responsive" style="margin-bottom: 16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sản phẩm</th>
+                  <th>Đơn giá</th>
+                  <th>Số lượng</th>
+                  <th>Thành tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${o.items
+                  .map(
+                    (it) => `
+                  <tr>
+                    <td>
+                      <div class="product-cell-flex">
+                        <img class="table-thumb" src="${LaptopStoreUI.escapeHtml(it.image)}" onerror="this.onerror=null;this.src='assets/laptop-default.jpg';" alt="${LaptopStoreUI.escapeHtml(it.name)}" />
+                        <span>${LaptopStoreUI.escapeHtml(it.name)} (${LaptopStoreUI.escapeHtml(it.productId)})</span>
+                      </div>
+                    </td>
+                    <td>${LaptopStoreStorage.formatCurrency(it.unitPrice)}</td>
+                    <td>${it.quantity}</td>
+                    <td><strong>${LaptopStoreStorage.formatCurrency(it.subtotal)}</strong></td>
+                  </tr>
+                `
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+
+          ${
+            canConfirmPay
+              ? `
+            <div class="demo-notice-banner" style="margin-bottom: 14px;">
+              <strong>Xác nhận thanh toán thủ công (CHẾ ĐỘ DEMO):</strong> Không tự đánh dấu Đã thanh toán nếu chưa kiểm tra sao kê/biên nhận. Bắt buộc nhập mã giao dịch hoặc ghi chú đối soát bên dưới.
+            </div>
+            <div class="card" style="padding: 14px; margin-bottom: 14px; background: var(--surface-subtle);">
+              <div class="form-group" style="margin-bottom: 10px;">
+                <label for="modal-payment-note">Mã giao dịch / Ghi chú xác minh thanh toán (DEMO) *</label>
+                <input id="modal-payment-note" type="text" class="form-control" placeholder="Ví dụ: Đã nhận CK VCB mã FT261215 hoặc Đã thu COD" />
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button id="btn-confirm-payment-demo" type="button" class="btn btn-primary btn-sm">Xác nhận đã thanh toán (DEMO)</button>
+                <button id="btn-mark-payment-failed" type="button" class="btn btn-danger btn-sm">Đánh dấu thanh toán thất bại</button>
+              </div>
+            </div>
+          `
+              : ""
+          }
+
+          ${
+            canModifyOrder
+              ? `
+            <div class="card" style="padding: 14px; margin-bottom: 14px; background: var(--surface-subtle);">
+              <h4 style="font-size: 14px; margin-bottom: 10px;">Cập nhật trạng thái xử lý &amp; giao hàng</h4>
+              <div class="form-grid-2">
+                <div class="form-group" style="margin-bottom: 10px;">
+                  <label for="modal-order-status-select">Trạng thái đơn hàng</label>
+                  <select id="modal-order-status-select" class="form-control">
+                    <option value="PENDING_CONFIRMATION" ${o.orderStatus === "PENDING_CONFIRMATION" ? "selected" : ""}>Chờ xác nhận</option>
+                    <option value="PROCESSING" ${o.orderStatus === "PROCESSING" ? "selected" : ""}>Đang xử lý</option>
+                    <option value="SHIPPING" ${o.orderStatus === "SHIPPING" ? "selected" : ""}>Đang giao hàng</option>
+                    <option value="COMPLETED" ${o.orderStatus === "COMPLETED" ? "selected" : ""}>Đã hoàn thành</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 10px;">
+                  <label for="modal-status-note">Ghi chú tiến độ</label>
+                  <input id="modal-status-note" type="text" class="form-control" placeholder="Ví dụ: Đã bàn giao đơn vị vận chuyển" />
+                </div>
+              </div>
+              <button id="btn-update-order-status" type="button" class="btn btn-outline btn-sm">Cập nhật trạng thái đơn</button>
+            </div>
+
+            <div class="card" style="padding: 14px; margin-bottom: 14px; background: var(--surface-subtle); border-color: var(--error-border);">
+              <h4 style="font-size: 14px; margin-bottom: 8px; color: var(--error);">Hủy đơn hàng ${o.stockDeducted ? "(tự động hoàn lại tồn kho)" : ""}</h4>
+              <div class="form-group" style="margin-bottom: 10px;">
+                <label for="modal-cancel-reason">Lý do hủy đơn</label>
+                <input id="modal-cancel-reason" type="text" class="form-control" placeholder="Ví dụ: Khách yêu cầu hủy / Quá hạn thanh toán" />
+              </div>
+              ${
+                o.paymentStatus === "PAID"
+                  ? `
+                <div style="margin-bottom: 10px;">
+                  <label style="display: inline-flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer;">
+                    <input id="modal-refund-demo-check" type="checkbox" />
+                    <span>Ghi nhận đã hoàn tiền thủ công (CHẾ ĐỘ DEMO)</span>
+                  </label>
+                  <input id="modal-refund-note" type="text" class="form-control" style="margin-top: 8px;" placeholder="Ghi chú hoàn tiền DEMO (bắt buộc nếu chọn hoàn tiền)" />
+                </div>
+              `
+                  : ""
+              }
+              <button id="btn-admin-cancel-order" type="button" class="btn btn-danger btn-sm">Hủy đơn hàng</button>
+            </div>
+          `
+              : ""
+          }
+
+          <h3 style="font-size: 15px;">Lịch sử xử lý đơn hàng</h3>
+          <ul class="history-timeline">
+            ${(o.statusHistory || [])
+              .map(
+                (h) => `
+              <li>
+                <strong>${LaptopStoreUI.escapeHtml(h.action)}</strong> (${LaptopStoreUI.escapeHtml(h.actor)}) •
+                <small style="color: var(--text-muted);">${LaptopStoreUI.escapeHtml(LaptopStoreStorage.formatDateTime(h.at))}</small><br />
+                <span>${LaptopStoreUI.escapeHtml(h.note)}</span>
+              </li>
+            `
+              )
+              .join("")}
+          </ul>
+        `;
+        orderModal.classList.add("open");
+      }
+
+      orderSearchInput.addEventListener("input", renderOrdersTab);
+      orderStatusFilter.addEventListener("change", renderOrdersTab);
+      paymentStatusFilter.addEventListener("change", renderOrdersTab);
+
+      ordersTbody.addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-view-order");
+        if (btn) openAdminOrderModal(btn.dataset.id);
+      });
+
+      document.getElementById("btn-close-admin-order-modal").addEventListener("click", () => {
+        activeOrderModalId = null;
+        orderModal.classList.remove("open");
+      });
+
+      orderModalBody.addEventListener("click", (e) => {
+        if (!activeOrderModalId) return;
+
+        if (e.target.id === "btn-confirm-payment-demo") {
+          const noteInput = document.getElementById("modal-payment-note");
+          const res = LaptopStoreOrders.confirmPaymentDemo(activeOrderModalId, noteInput ? noteInput.value : "");
+          if (!res.success) {
+            LaptopStoreUI.showAlert("order-admin-alert", res.message, "error");
+            LaptopStoreToast.error(res.message);
+            return;
+          }
+          LaptopStoreUI.showAlert("order-admin-alert", res.message, "success");
+          LaptopStoreToast.success(res.message);
+          LaptopStoreUI.updateCartBadge();
+          renderAdminTable();
+          renderOrdersTab();
+          openAdminOrderModal(activeOrderModalId);
+          return;
+        }
+
+        if (e.target.id === "btn-mark-payment-failed") {
+          const noteInput = document.getElementById("modal-payment-note");
+          const res = LaptopStoreOrders.markPaymentFailedDemo(activeOrderModalId, noteInput ? noteInput.value : "");
+          if (!res.success) {
+            LaptopStoreUI.showAlert("order-admin-alert", res.message, "error");
+            LaptopStoreToast.error(res.message);
+            return;
+          }
+          LaptopStoreUI.showAlert("order-admin-alert", res.message, "warning");
+          LaptopStoreToast.warning(res.message);
+          renderOrdersTab();
+          openAdminOrderModal(activeOrderModalId);
+          return;
+        }
+
+        if (e.target.id === "btn-update-order-status") {
+          const sel = document.getElementById("modal-order-status-select");
+          const note = document.getElementById("modal-status-note");
+          const res = LaptopStoreOrders.updateOrderStatus(activeOrderModalId, sel.value, note ? note.value : "");
+          if (!res.success) {
+            LaptopStoreUI.showAlert("order-admin-alert", res.message, "error");
+            LaptopStoreToast.error(res.message);
+            return;
+          }
+          LaptopStoreUI.showAlert("order-admin-alert", res.message, "success");
+          LaptopStoreToast.success(res.message);
+          renderOrdersTab();
+          openAdminOrderModal(activeOrderModalId);
+          return;
+        }
+
+        if (e.target.id === "btn-admin-cancel-order") {
+          const reasonInput = document.getElementById("modal-cancel-reason");
+          const refundCheck = document.getElementById("modal-refund-demo-check");
+          const refundNoteInput = document.getElementById("modal-refund-note");
+          const res = LaptopStoreOrders.cancelOrder(
+            activeOrderModalId,
+            reasonInput ? reasonInput.value : "",
+            Boolean(refundCheck && refundCheck.checked),
+            refundNoteInput ? refundNoteInput.value : ""
+          );
+          if (!res.success) {
+            LaptopStoreUI.showAlert("order-admin-alert", res.message, "error");
+            LaptopStoreToast.error(res.message);
+            return;
+          }
+          LaptopStoreUI.showAlert("order-admin-alert", res.message, "warning");
+          LaptopStoreToast.warning(res.message);
+          renderAdminTable();
+          renderOrdersTab();
+          openAdminOrderModal(activeOrderModalId);
+        }
+      });
+
+      updateOrderSummaryStats();
       renderAdminTable();
+
+      if (new URLSearchParams(window.location.search).get("tab") === "orders") {
+        switchAdminTab("orders");
+      }
     });
   </script>
 </body>

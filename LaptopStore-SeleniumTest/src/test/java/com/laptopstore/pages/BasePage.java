@@ -112,4 +112,44 @@ public abstract class BasePage {
     public void toggleTheme() {
         click(By.id("btn-theme-toggle"));
     }
+
+    public String waitForToastMessage() {
+        wait.until(d -> d.findElements(By.cssSelector("#toast-container .toast.show .toast-message")).stream()
+                .anyMatch(el -> !String.valueOf(el.getAttribute("textContent")).trim().isEmpty()));
+        java.util.List<String> msgs = getVisibleToastMessages();
+        return msgs.isEmpty() ? "" : msgs.get(msgs.size() - 1);
+    }
+
+    public java.util.List<String> getVisibleToastMessages() {
+        return driver.findElements(By.cssSelector("#toast-container .toast .toast-message"))
+                .stream()
+                .map(el -> String.valueOf(el.getAttribute("textContent")).trim())
+                .filter(s -> !s.isEmpty())
+                .toList();
+    }
+
+    public boolean hasToastContaining(String expectedSubstring) {
+        try {
+            return wait.until(d -> d.findElements(By.cssSelector("#toast-container .toast .toast-message"))
+                    .stream()
+                    .map(el -> String.valueOf(el.getAttribute("textContent")).trim())
+                    .anyMatch(m -> m.contains(expectedSubstring)));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public String getLatestToastTypeClass() {
+        java.util.List<WebElement> toasts = driver.findElements(By.cssSelector("#toast-container .toast"));
+        if (toasts.isEmpty()) return "";
+        return String.valueOf(toasts.get(toasts.size() - 1).getAttribute("class"));
+    }
+
+    public void closeAllToasts() {
+        for (WebElement btn : driver.findElements(By.cssSelector("#toast-container .toast-close"))) {
+            if (btn.isDisplayed()) {
+                btn.click();
+            }
+        }
+    }
 }

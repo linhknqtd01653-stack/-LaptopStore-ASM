@@ -65,4 +65,9 @@ public class CartPage extends BasePage {
     public void checkout() {
         click(checkoutButton);
     }
+
+    public void proceedToCheckout() {
+        click(checkoutButton);
+        wait.until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("checkout.html"));
+    }
 }

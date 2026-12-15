@@ -175,4 +175,61 @@ public class AdminProductPage extends BasePage {
     public void resetDemoData() {
         click(resetDataButton);
     }
+
+    // ============================
+    // Quản lý đơn hàng (Orders Tab)
+    // ============================
+    public void switchToOrdersTab() {
+        click(By.id("tab-btn-orders"));
+        waitForVisible(By.id("admin-orders-tab"));
+    }
+
+    public void switchToProductsTab() {
+        click(By.id("tab-btn-products"));
+        waitForVisible(By.id("admin-products-tab"));
+    }
+
+    public void searchOrders(String keyword) {
+        type(waitForVisible(By.id("admin-order-search")), keyword);
+    }
+
+    public int getOrderRowCount() {
+        return driver.findElements(By.cssSelector("#admin-orders-tbody tr[data-order-id]")).size();
+    }
+
+    public String getOrderRowText(String orderId) {
+        return waitForVisible(By.cssSelector("#admin-orders-tbody tr[data-order-id='" + orderId + "']")).getText();
+    }
+
+    public void openOrderDetail(String orderId) {
+        click(By.cssSelector("#admin-orders-tbody tr[data-order-id='" + orderId + "'] .btn-view-order"));
+        waitForVisible(By.id("admin-order-modal"));
+        waitForVisible(By.id("admin-order-modal-body"));
+    }
+
+    public void confirmPaymentDemo(String verificationNote) {
+        WebElement noteInput = waitForVisible(By.id("modal-payment-note"));
+        type(noteInput, verificationNote);
+        click(By.id("btn-confirm-payment-demo"));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id("btn-confirm-payment-demo")));
+    }
+
+    public void updateOrderStatus(String statusValue, String note) {
+        selectByValue(waitForVisible(By.id("modal-order-status-select")), statusValue);
+        if (note != null) {
+            type(waitForVisible(By.id("modal-status-note")), note);
+        }
+        click(By.id("btn-update-order-status"));
+    }
+
+    public void cancelOrder(String reason) {
+        type(waitForVisible(By.id("modal-cancel-reason")), reason);
+        click(By.id("btn-admin-cancel-order"));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id("btn-admin-cancel-order")));
+    }
+
+    public void closeOrderModal() {
+        click(By.id("btn-close-admin-order-modal"));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id("admin-order-modal")));
+    }
 }

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laptop Store - Đơn hàng của tôi</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <div class="section-header">
+      <div>
+        <h1 class="section-title">Đơn hàng của tôi</h1>
+        <p class="section-subtitle">Theo dõi các đơn hàng thuộc tài khoản đang đăng nhập</p>
+      </div>
+      <a href="products.html" class="btn btn-primary">Tiếp tục mua sắm</a>
+    </div>
+
+    <section id="orders-login-required" class="card" style="display: none; text-align: center; padding: 48px 24px;">
+      <h2 style="margin-bottom: 10px;">Vui lòng đăng nhập</h2>
+      <p style="color: var(--text-muted); margin-bottom: 20px;">Bạn cần đăng nhập để xem lịch sử đơn hàng của riêng mình.</p>
+      <a href="login.html?redirect=orders.html" class="btn btn-primary">Đăng nhập ngay</a>
+    </section>
+
+    <section id="orders-empty" class="card" style="display: none; text-align: center; padding: 48px 24px;">
+      <h2 style="margin-bottom: 10px;">Bạn chưa có đơn hàng nào</h2>
+      <p style="color: var(--text-muted); margin-bottom: 20px;">Hãy chọn cho mình một mẫu laptop ưng ý và tiến hành đặt hàng.</p>
+      <a href="products.html" class="btn btn-primary">Khám phá sản phẩm</a>
+    </section>
+
+    <section id="orders-list-card" class="card" style="display: none;">
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã đơn hàng</th>
+              <th>Ngày đặt</th>
+              <th>Sản phẩm</th>
+              <th>Tổng tiền</th>
+              <th>Thanh toán</th>
+              <th>Trạng thái đơn</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="my-orders-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal xem chi tiết đơn hàng của khách -->
+  <div id="my-order-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box modal-box-lg">
+      <div class="section-header" style="margin-bottom: 14px;">
+        <h2 id="my-order-modal-title" style="font-size: 20px;">Chi tiết đơn hàng</h2>
+        <button id="btn-close-my-order-modal" type="button" class="btn btn-secondary btn-sm">Đóng</button>
+      </div>
+      <div id="my-order-modal-body"></div>
+    </div>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/toast.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/orders.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      LaptopStoreUI.renderHeader("orders");
+      LaptopStoreUI.renderFooter();
+
+      const currentUser = LaptopStoreAuth.getCurrentUser();
+      const loginEl = document.getElementById("orders-login-required");
+      const emptyEl = document.getElementById("orders-empty");
+      const listCardEl = document.getElementById("orders-list-card");
+      const tbody = document.getElementById("my-orders-tbody");
+      const modal = document.getElementById("my-order-modal");
+
+      if (!currentUser) {
+        loginEl.style.display = "block";
+        LaptopStoreToast.warning("Vui lòng đăng nhập để xem đơn hàng của bạn.");
+        return;
+      }
+
+      const myOrders = LaptopStoreOrders.getMyOrders();
+      if (myOrders.length === 0) {
+        emptyEl.style.display = "block";
+        return;
+      }
+
+      listCardEl.style.display = "block";
+      tbody.innerHTML = myOrders
+        .map((o) => {
+          const itemSummary = o.items.map((it) => `${it.name} (x${it.quantity})`).join(", ");
+          const qrLink =
+            o.paymentMethod === "VIETQR" && o.paymentStatus === "PENDING" && o.orderStatus !== "CANCELLED"
+              ? `<a href="checkout.html?orderId=${encodeURIComponent(o.id)}" class="btn btn-primary btn-sm">Thanh toán QR</a>`
+              : "";
+          return `
+            <tr data-order-id="${LaptopStoreUI.escapeHtml(o.id)}">
+              <td><strong>${LaptopStoreUI.escapeHtml(o.id)}</strong></td>
+              <td>${LaptopStoreUI.escapeHtml(LaptopStoreStorage.formatDateTime(o.createdAt))}</td>
+              <td style="max-width: 260px;">${LaptopStoreUI.escapeHtml(itemSummary)}</td>
+              <td><strong>${LaptopStoreStorage.formatCurrency(o.totalAmount)}</strong></td>
+              <td>${LaptopStoreOrders.getPaymentStatusBadgeHtml(o.paymentStatus)}</td>
+              <td>${LaptopStoreOrders.getOrderStatusBadgeHtml(o.orderStatus)}</td>
+              <td>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <button type="button" class="btn btn-outline btn-sm btn-view-my-order" data-id="${LaptopStoreUI.escapeHtml(o.id)}">Xem chi tiết</button>
+                  ${qrLink}
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      function openOrderModal(orderId) {
+        const lookup = LaptopStoreOrders.getOrderByIdForCurrentUser(orderId);
+        if (!lookup.allowed || !lookup.order) {
+          LaptopStoreToast.error(lookup.message || "Không thể xem đơn hàng.");
+          return;
+        }
+        const o = lookup.order;
+        document.getElementById("my-order-modal-title").textContent = `Chi tiết đơn hàng ${o.id}`;
+        document.getElementById("my-order-modal-body").innerHTML = `
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+            ${LaptopStoreOrders.getPaymentStatusBadgeHtml(o.paymentStatus)}
+            ${LaptopStoreOrders.getOrderStatusBadgeHtml(o.orderStatus)}
+          </div>
+          <div class="order-meta-grid">
+            <div class="order-meta-box">
+              <div style="color: var(--text-muted); font-size: 12px;">Người nhận</div>
+              <strong>${LaptopStoreUI.escapeHtml(o.customerName)} — ${LaptopStoreUI.escapeHtml(o.customerPhone)}</strong>
+            </div>
+            <div class="order-meta-box">
+              <div style="color: var(--text-muted); font-size: 12px;">Địa chỉ giao hàng</div>
+              <strong>${LaptopStoreUI.escapeHtml(o.shippingAddress)}</strong>
+            </div>
+            <div class="order-meta-box">
+              <div style="color: var(--text-muted); font-size: 12px;">Phương thức thanh toán</div>
+              <strong>${LaptopStoreUI.escapeHtml(LaptopStoreOrders.PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod)}</strong>
+            </div>
+            <div class="order-meta-box">
+              <div style="color: var(--text-muted); font-size: 12px;">Tổng tiền</div>
+              <strong class="product-price" style="font-size: 17px;">${LaptopStoreStorage.formatCurrency(o.totalAmount)}</strong>
+            </div>
+          </div>
+          <h3 style="font-size: 15px; margin-bottom: 10px;">Sản phẩm đã mua</h3>
+          <div class="table-responsive" style="margin-bottom: 16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sản phẩm</th>
+                  <th>Đơn giá</th>
+                  <th>SL</th>
+                  <th>Thành tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${o.items
+                  .map(
+                    (it) => `
+                  <tr>
+                    <td>
+                      <div class="product-cell-flex">
+                        <img class="table-thumb" src="${LaptopStoreUI.escapeHtml(it.image)}" onerror="this.onerror=null;this.src='assets/laptop-default.jpg';" alt="${LaptopStoreUI.escapeHtml(it.name)}" />
+                        <span>${LaptopStoreUI.escapeHtml(it.name)} (${LaptopStoreUI.escapeHtml(it.productId)})</span>
+                      </div>
+                    </td>
+                    <td>${LaptopStoreStorage.formatCurrency(it.unitPrice)}</td>
+                    <td>${it.quantity}</td>
+                    <td><strong>${LaptopStoreStorage.formatCurrency(it.subtotal)}</strong></td>
+                  </tr>
+                `
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+          <h3 style="font-size: 15px;">Lịch sử xử lý</h3>
+          <ul class="history-timeline">
+            ${(o.statusHistory || [])
+              .map(
+                (h) => `
+              <li>
+                <strong>${LaptopStoreUI.escapeHtml(h.action)}</strong> •
+                <small style="color: var(--text-muted);">${LaptopStoreUI.escapeHtml(LaptopStoreStorage.formatDateTime(h.at))}</small><br />
+                <span>${LaptopStoreUI.escapeHtml(h.note)}</span>
+              </li>
+            `
+              )
+              .join("")}
+          </ul>
+          <div class="modal-actions">
+            <a href="order-success.html?id=${encodeURIComponent(o.id)}" class="btn btn-outline btn-sm">Mở trang xác nhận</a>
+            ${o.paymentMethod === "VIETQR" && o.paymentStatus === "PENDING" && o.orderStatus !== "CANCELLED"
+              ? `<a href="checkout.html?orderId=${encodeURIComponent(o.id)}" class="btn btn-primary btn-sm">Xem thông tin chuyển khoản QR</a>`
+              : ""}
+          </div>
+        `;
+        modal.classList.add("open");
+      }
+
+      tbody.addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-view-my-order");
+        if (btn) openOrderModal(btn.dataset.id);
+      });
+
+      document.getElementById("btn-close-my-order-modal").addEventListener("click", () => {
+        modal.classList.remove("open");
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laptop Store - Xác nhận đơn hàng &amp; Thanh toán</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <div class="section-header">
+      <div>
+        <h1 class="section-title">Xác nhận đơn hàng &amp; Thanh toán</h1>
+        <p class="section-subtitle">Kiểm tra thông tin nhận hàng, số lượng sản phẩm và phương thức thanh toán</p>
+      </div>
+      <a href="cart.html" class="btn btn-outline">Quay lại giỏ hàng</a>
+    </div>
+
+    <div id="checkout-alert" class="alert" role="alert"></div>
+
+    <!-- Chưa đăng nhập -->
+    <section id="checkout-login-required" class="card" style="display: none; text-align: center; padding: 44px 24px;">
+      <h2 style="margin-bottom: 10px;">Vui lòng đăng nhập để đặt hàng</h2>
+      <p style="color: var(--text-muted); margin-bottom: 20px;">Đơn hàng sẽ được gắn với tài khoản của bạn để theo dõi trạng thái và lịch sử mua hàng.</p>
+      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+        <a id="btn-checkout-go-login" href="login.html?redirect=checkout.html" class="btn btn-primary">Đăng nhập ngay</a>
+        <a href="products.html" class="btn btn-outline">Tiếp tục xem sản phẩm</a>
+      </div>
+    </section>
+
+    <!-- Giỏ hàng trống -->
+    <section id="checkout-empty-cart" class="card" style="display: none; text-align: center; padding: 44px 24px;">
+      <h2 style="margin-bottom: 10px;">Giỏ hàng đang trống</h2>
+      <p style="color: var(--text-muted); margin-bottom: 20px;">Bạn chưa có sản phẩm nào trong giỏ hàng để tiến hành thanh toán.</p>
+      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+        <a href="products.html" class="btn btn-primary">Khám phá laptop ngay</a>
+        <a href="orders.html" class="btn btn-outline">Xem đơn hàng của tôi</a>
+      </div>
+    </section>
+
+    <!-- Không có quyền xem đơn hàng -->
+    <section id="checkout-order-denied" class="card" style="display: none; text-align: center; padding: 44px 24px;">
+      <h2 style="color: var(--error); margin-bottom: 10px;">Không thể truy cập đơn hàng</h2>
+      <p id="checkout-denied-msg" style="color: var(--text-muted); margin-bottom: 20px;">Đơn hàng không tồn tại hoặc không thuộc tài khoản của bạn.</p>
+      <a href="orders.html" class="btn btn-primary">Về Đơn hàng của tôi</a>
+    </section>
+
+    <!-- Biểu mẫu xác nhận đơn hàng -->
+    <section id="checkout-form-section" class="checkout-layout" style="display: none;">
+      <div class="card">
+        <h2 style="font-size: 19px; margin-bottom: 16px;">Thông tin giao hàng &amp; Thanh toán</h2>
+        <form id="checkout-form" novalidate>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="checkout-name">Họ tên khách hàng *</label>
+              <input id="checkout-name" type="text" class="form-control" placeholder="Nhập họ tên người nhận" />
+            </div>
+            <div class="form-group">
+              <label for="checkout-phone">Số điện thoại *</label>
+              <input id="checkout-phone" type="tel" class="form-control" placeholder="Ví dụ: 0912345678" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="checkout-address">Địa chỉ nhận hàng *</label>
+            <input id="checkout-address" type="text" class="form-control" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố" />
+          </div>
+
+          <div class="form-group">
+            <label for="checkout-note">Ghi chú đơn hàng (tùy chọn)</label>
+            <textarea id="checkout-note" rows="2" class="form-control" placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi giao..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Phương thức thanh toán *</label>
+            <div class="payment-method-list">
+              <label class="payment-method-card" for="pm-vietqr">
+                <input id="pm-vietqr" type="radio" name="paymentMethod" value="VIETQR" checked />
+                <div>
+                  <strong>Chuyển khoản ngân hàng qua mã VietQR (Chế độ DEMO)</strong>
+                  <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Hiển thị thông tin chuyển khoản kèm mã đơn hàng &amp; số tiền. Admin đối soát thủ công trong chế độ DEMO.</p>
+                </div>
+              </label>
+              <label class="payment-method-card" for="pm-cod">
+                <input id="pm-cod" type="radio" name="paymentMethod" value="COD" />
+                <div>
+                  <strong>Thanh toán khi nhận hàng — COD (Chế độ DEMO)</strong>
+                  <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Tạo đơn ở trạng thái Chờ xác nhận. Tồn kho và giỏ hàng chỉ cập nhật khi Admin xác nhận giao dịch.</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <button id="btn-place-order" type="submit" class="btn btn-primary" style="width: 100%; padding: 13px;">
+            Xác nhận đặt hàng
+          </button>
+        </form>
+      </div>
+
+      <aside class="card cart-summary-card">
+        <h2 style="font-size: 18px; margin-bottom: 14px;">Danh sách sản phẩm đã chọn</h2>
+        <div id="checkout-items-list" style="display: grid; gap: 12px; margin-bottom: 16px;"></div>
+        <div class="summary-row">
+          <span>Số lượng máy</span>
+          <strong id="checkout-item-count">0</strong>
+        </div>
+        <div class="summary-row">
+          <span>Phí vận chuyển</span>
+          <strong style="color: var(--success);">Miễn phí</strong>
+        </div>
+        <div class="summary-total">
+          <span>Tổng thanh toán</span>
+          <div id="checkout-total-amount" class="product-price" style="font-size: 24px;">0 ₫</div>
+        </div>
+        <p style="font-size: 12.5px; color: var(--text-muted);">
+          Lưu ý: Giỏ hàng chỉ bị trừ sau khi giao dịch thanh toán được xác nhận thành công.
+        </p>
+      </aside>
+    </section>
+
+    <!-- Giao diện thanh toán VietQR (DEMO) -->
+    <section id="qr-payment-panel" class="card" style="display: none;">
+      <div class="section-header" style="margin-bottom: 14px;">
+        <div>
+          <span class="status-badge status-warning" style="margin-bottom: 8px;">CHẾ ĐỘ DEMO — CHỜ XÁC NHẬN THANH TOÁN</span>
+          <h2 style="font-size: 22px;">Thanh toán chuyển khoản ngân hàng qua VietQR</h2>
+        </div>
+        <div id="qr-order-badges" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
+      </div>
+
+      <div id="qr-demo-banner" class="demo-notice-banner">
+        <strong>Lưu ý quan trọng (Chế độ DEMO):</strong> Website sử dụng LocalStorage và <strong>chưa tích hợp API/Webhook xác nhận giao dịch từ ngân hàng thật</strong>. Việc bấm <em>"Tôi đã chuyển khoản"</em> chỉ gửi yêu cầu đối soát — đơn hàng <strong>không tự đánh dấu Đã thanh toán</strong> và giỏ hàng vẫn được giữ nguyên cho đến khi Admin xác nhận thủ công.
+      </div>
+
+      <div class="qr-grid">
+        <div id="qr-visual-slot"></div>
+
+        <div>
+          <ul class="bank-info-list">
+            <li><span>Mã đơn hàng</span><strong id="qr-order-id">—</strong></li>
+            <li><span>Ngân hàng</span><strong id="qr-bank-name">—</strong></li>
+            <li><span>Chủ tài khoản</span><strong id="qr-account-name">—</strong></li>
+            <li><span>Số tài khoản</span><strong id="qr-account-number">—</strong></li>
+            <li><span>Số tiền cần thanh toán</span><strong id="qr-amount" class="product-price" style="font-size: 18px;">0 ₫</strong></li>
+            <li>
+              <span>Nội dung chuyển khoản</span>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <code id="qr-transfer-content">—</code>
+                <button id="btn-copy-transfer" type="button" class="btn btn-outline btn-sm">Sao chép</button>
+              </div>
+            </li>
+          </ul>
+
+          <div class="demo-box" style="margin-top: 0; margin-bottom: 18px;">
+            <strong>Hướng dẫn thanh toán qua ứng dụng ngân hàng:</strong>
+            <ol style="margin-top: 6px; padding-left: 18px; display: grid; gap: 4px;">
+              <li>Mở ứng dụng ngân hàng hỗ trợ VietQR trên điện thoại.</li>
+              <li>Chọn tính năng <strong>Quét mã QR</strong> (khi đã cấu hình tài khoản ngân hàng thật) hoặc nhập đúng số tài khoản, số tiền và nội dung chuyển khoản bên trên.</li>
+              <li>Kiểm tra kỹ tên chủ tài khoản &amp; số tiền trước khi xác nhận chuyển khoản.</li>
+              <li>Bấm <strong>"Tôi đã chuyển khoản (Gửi yêu cầu đối soát)"</strong> để Admin kiểm tra giao dịch.</li>
+            </ol>
+          </div>
+
+          <div id="qr-reported-notice" class="alert alert-info" style="margin-bottom: 16px;"></div>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button id="btn-report-transfer" type="button" class="btn btn-primary">Tôi đã chuyển khoản (Gửi yêu cầu đối soát)</button>
+            <button id="btn-cancel-payment" type="button" class="btn btn-danger">Hủy thanh toán</button>
+            <a id="btn-qr-order-detail" href="orders.html" class="btn btn-outline">Xem đơn hàng của tôi</a>
+            <a href="cart.html" class="btn btn-secondary">Quay lại giỏ hàng</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/toast.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/orders.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      LaptopStoreUI.renderHeader("cart");
+      LaptopStoreUI.renderFooter();
+
+      const loginSec = document.getElementById("checkout-login-required");
+      const emptySec = document.getElementById("checkout-empty-cart");
+      const deniedSec = document.getElementById("checkout-order-denied");
+      const formSec = document.getElementById("checkout-form-section");
+      const qrPanel = document.getElementById("qr-payment-panel");
+
+      const currentUser = LaptopStoreAuth.getCurrentUser();
+      const params = new URLSearchParams(window.location.search);
+      const queryOrderId = params.get("orderId");
+
+      if (!currentUser) {
+        loginSec.style.display = "block";
+        LaptopStoreToast.warning("Vui lòng đăng nhập để tiến hành thanh toán.");
+        return;
+      }
+
+      let activeQrOrderId = null;
+      const idempotencyKey = LaptopStoreOrders.generateIdempotencyKey();
+
+      function renderQrPanel(order) {
+        activeQrOrderId = order.id;
+        formSec.style.display = "none";
+        emptySec.style.display = "none";
+        deniedSec.style.display = "none";
+        qrPanel.style.display = "block";
+
+        const qrInfo = LaptopStoreOrders.buildVietQrInfo(order);
+        document.getElementById("qr-order-id").textContent = order.id;
+        document.getElementById("qr-bank-name").textContent = qrInfo.bankName || "Chưa cấu hình (PAYMENT_CONFIG)";
+        document.getElementById("qr-account-name").textContent = qrInfo.accountName || "Chưa cấu hình (PAYMENT_CONFIG)";
+        document.getElementById("qr-account-number").textContent = qrInfo.accountNumber || "Chưa cấu hình (PAYMENT_CONFIG)";
+        document.getElementById("qr-amount").textContent = LaptopStoreStorage.formatCurrency(order.totalAmount);
+        document.getElementById("qr-transfer-content").textContent = qrInfo.transferContent;
+        document.getElementById("btn-qr-order-detail").href = `order-success.html?id=${encodeURIComponent(order.id)}`;
+
+        document.getElementById("qr-order-badges").innerHTML =
+          LaptopStoreOrders.getPaymentStatusBadgeHtml(order.paymentStatus) +
+          " " +
+          LaptopStoreOrders.getOrderStatusBadgeHtml(order.orderStatus);
+
+        const visualSlot = document.getElementById("qr-visual-slot");
+        if (qrInfo.configured && qrInfo.qrUrl) {
+          visualSlot.innerHTML = `
+            <div class="qr-box">
+              <img src="${LaptopStoreUI.escapeHtml(qrInfo.qrUrl)}" alt="Mã VietQR đơn hàng ${LaptopStoreUI.escapeHtml(order.id)}" />
+              <p style="font-size: 12.5px; color: #334155; margin-top: 10px;">
+                Quét mã để chuyển đúng <strong>${LaptopStoreStorage.formatCurrency(order.totalAmount)}</strong><br />
+                Nội dung: <code>${LaptopStoreUI.escapeHtml(qrInfo.transferContent)}</code>
+              </p>
+            </div>
+          `;
+        } else {
+          visualSlot.innerHTML = `
+            <div class="qr-placeholder-box" id="qr-unconfigured-notice">
+              <strong>Chưa cấu hình mã VietQR ngân hàng thật</strong>
+              <p style="margin-top: 8px; line-height: 1.55;">
+                Hệ thống không tự tạo số tài khoản hay ảnh QR giả. Để hiển thị mã VietQR động theo đúng số tiền và mã đơn hàng <strong>${LaptopStoreUI.escapeHtml(order.id)}</strong>, hãy cập nhật thông tin ngân hàng của bạn trong <code>Website/js/data.js</code> (<code>PAYMENT_CONFIG</code>) và bật <code>vietQrEnabled: true</code>.
+              </p>
+            </div>
+          `;
+        }
+
+        const reportBtn = document.getElementById("btn-report-transfer");
+        const cancelBtn = document.getElementById("btn-cancel-payment");
+        const noticeEl = document.getElementById("qr-reported-notice");
+
+        if (order.paymentStatus === "PAID") {
+          noticeEl.className = "alert show alert-success";
+          noticeEl.textContent = "Đơn hàng này đã được Admin xác nhận thanh toán thành công!";
+          reportBtn.disabled = true;
+          cancelBtn.style.display = "none";
+        } else if (order.orderStatus === "CANCELLED" || order.paymentStatus === "FAILED") {
+          noticeEl.className = "alert show alert-error";
+          noticeEl.textContent = "Thanh toán đã bị hủy hoặc thất bại. Giỏ hàng trước đó của bạn vẫn được giữ nguyên.";
+          reportBtn.disabled = true;
+          cancelBtn.disabled = true;
+        } else if (order.customerReportedTransfer) {
+          noticeEl.className = "alert show alert-info";
+          noticeEl.textContent = "Đã ghi nhận thông báo chuyển khoản. Đơn hàng vẫn ở trạng thái Chờ thanh toán cho đến khi Admin đối soát thành công (DEMO).";
+          reportBtn.textContent = "Đã gửi yêu cầu đối soát (Chờ Admin)";
+          reportBtn.disabled = true;
+          cancelBtn.disabled = false;
+        } else {
+          noticeEl.className = "alert";
+          noticeEl.textContent = "";
+          reportBtn.textContent = "Tôi đã chuyển khoản (Gửi yêu cầu đối soát)";
+          reportBtn.disabled = false;
+          cancelBtn.disabled = false;
+        }
+      }
+
+      if (queryOrderId) {
+        const lookup = LaptopStoreOrders.getOrderByIdForCurrentUser(queryOrderId);
+        if (!lookup.allowed || !lookup.order) {
+          deniedSec.style.display = "block";
+          document.getElementById("checkout-denied-msg").textContent = lookup.message;
+          LaptopStoreToast.error(lookup.message);
+          return;
+        }
+        if (lookup.order.paymentMethod !== "VIETQR") {
+          window.location.replace(`order-success.html?id=${encodeURIComponent(lookup.order.id)}`);
+          return;
+        }
+        renderQrPanel(lookup.order);
+      } else {
+        const items = LaptopStoreCart.getCartItemsWithDetails();
+        if (items.length === 0) {
+          emptySec.style.display = "block";
+          return;
+        }
+
+        formSec.style.display = "grid";
+        document.getElementById("checkout-name").value = currentUser.fullName || "";
+
+        document.getElementById("checkout-items-list").innerHTML = items
+          .map(
+            (item) => `
+          <div style="display: flex; gap: 10px; align-items: center; padding-bottom: 10px; border-bottom: 1px dashed var(--border);">
+            <img class="table-thumb" src="${LaptopStoreUI.escapeHtml(item.image)}" onerror="this.onerror=null;this.src='assets/laptop-default.jpg';" alt="${LaptopStoreUI.escapeHtml(item.name)}" />
+            <div style="flex: 1; min-width: 0;">
+              <div style="font-weight: 700; font-size: 13.5px;">${LaptopStoreUI.escapeHtml(item.name)}</div>
+              <div style="font-size: 12.5px; color: var(--text-muted);">
+                ${LaptopStoreStorage.formatCurrency(item.price)} × ${item.quantity} (Kho: ${item.stock})
+              </div>
+            </div>
+            <strong style="font-size: 13.5px; white-space: nowrap;">${LaptopStoreStorage.formatCurrency(item.subtotal)}</strong>
+          </div>
+        `
+          )
+          .join("");
+
+        document.getElementById("checkout-item-count").textContent = String(LaptopStoreCart.getCartCount());
+        document.getElementById("checkout-total-amount").textContent = LaptopStoreStorage.formatCurrency(LaptopStoreCart.getCartTotal());
+      }
+
+      document.getElementById("checkout-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const placeBtn = document.getElementById("btn-place-order");
+        placeBtn.disabled = true;
+
+        const methodInput = document.querySelector('input[name="paymentMethod"]:checked');
+        const payload = {
+          customerName: document.getElementById("checkout-name").value,
+          customerPhone: document.getElementById("checkout-phone").value,
+          shippingAddress: document.getElementById("checkout-address").value,
+          customerNote: document.getElementById("checkout-note").value,
+          paymentMethod: methodInput ? methodInput.value : "VIETQR",
+          idempotencyKey
+        };
+
+        const res = LaptopStoreOrders.createOrder(payload);
+        placeBtn.disabled = false;
+
+        if (!res.success) {
+          LaptopStoreUI.showAlert("checkout-alert", res.message, "error");
+          LaptopStoreToast.error(res.message);
+          return;
+        }
+
+        LaptopStoreUI.hideAlert("checkout-alert");
+        const order = res.order;
+
+        if (order.paymentMethod === "VIETQR") {
+          const url = new URL(window.location.href);
+          url.searchParams.set("orderId", order.id);
+          window.history.replaceState({}, "", url.toString());
+          LaptopStoreToast.info(`Đã tạo đơn ${order.id} chờ thanh toán. Hiển thị thông tin VietQR (DEMO).`);
+          renderQrPanel(order);
+        } else {
+          LaptopStoreToast.queueNextPage(
+            `Đã tạo đơn ${order.id} (COD - Chờ xác nhận). Giỏ hàng được giữ nguyên đến khi xác nhận thanh toán.`,
+            "info"
+          );
+          window.location.href = `order-success.html?id=${encodeURIComponent(order.id)}`;
+        }
+      });
+
+      document.getElementById("btn-copy-transfer").addEventListener("click", async () => {
+        const text = document.getElementById("qr-transfer-content").textContent;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          }
+          LaptopStoreToast.success(`Đã sao chép nội dung: ${text}`);
+        } catch (err) {
+          LaptopStoreToast.info(`Nội dung chuyển khoản: ${text}`);
+        }
+      });
+
+      document.getElementById("btn-report-transfer").addEventListener("click", () => {
+        if (!activeQrOrderId) return;
+        const res = LaptopStoreOrders.reportCustomerTransfer(activeQrOrderId);
+        if (!res.success) {
+          LaptopStoreUI.showAlert("checkout-alert", res.message, "error");
+          LaptopStoreToast.error(res.message);
+          return;
+        }
+        LaptopStoreToast.warning(res.message);
+        renderQrPanel(res.order);
+      });
+
+      document.getElementById("btn-cancel-payment").addEventListener("click", () => {
+        if (!activeQrOrderId) return;
+        const res = LaptopStoreOrders.cancelPaymentByCustomer(activeQrOrderId);
+        if (!res.success) {
+          LaptopStoreUI.showAlert("checkout-alert", res.message, "error");
+          LaptopStoreToast.error(res.message);
+          return;
+        }
+        LaptopStoreUI.showAlert("checkout-alert", res.message, "warning");
+        LaptopStoreToast.warning(res.message);
+        renderQrPanel(res.order);
+      });
+    });
+  </script>
+</body>
+</html>

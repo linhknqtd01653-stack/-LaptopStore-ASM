@@ -63,7 +63,7 @@
           <div id="cart-total-amount" class="product-price" style="font-size: 24px;">0 ₫</div>
         </div>
         <div style="display: grid; gap: 10px;">
-          <button id="btn-checkout" type="button" class="btn btn-primary" style="width: 100%;">Đặt hàng ngay</button>
+          <button id="btn-checkout" type="button" class="btn btn-primary" style="width: 100%;">Tiến hành thanh toán</button>
           <button id="btn-clear-cart" type="button" class="btn btn-secondary" style="width: 100%;">Xóa toàn bộ giỏ</button>
           <a href="products.html" class="btn btn-outline" style="width: 100%;">Tiếp tục mua hàng</a>
         </div>
@@ -73,6 +73,7 @@
 
   <footer id="site-footer" class="site-footer"></footer>
 
+  <script src="js/toast.js"></script>
   <script src="js/data.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/validation.js"></script>
@@ -80,6 +81,7 @@
   <script src="js/products.js"></script>
   <script src="js/cart.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/orders.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       LaptopStoreUI.renderHeader("cart");
@@ -148,8 +150,10 @@
           const res = LaptopStoreCart.decreaseQuantity(decBtn.dataset.id);
           if (!res.success) {
             LaptopStoreUI.showAlert("cart-alert", res.message, "error");
+            LaptopStoreToast.error(res.message);
           } else {
             LaptopStoreUI.hideAlert("cart-alert");
+            LaptopStoreToast.info(res.message);
           }
           renderCart();
           return;
@@ -160,8 +164,10 @@
           const res = LaptopStoreCart.increaseQuantity(incBtn.dataset.id);
           if (!res.success) {
             LaptopStoreUI.showAlert("cart-alert", res.message, "error");
+            LaptopStoreToast.error(res.message);
           } else {
             LaptopStoreUI.hideAlert("cart-alert");
+            LaptopStoreToast.info(res.message);
           }
           renderCart();
           return;
@@ -171,6 +177,7 @@
         if (removeBtn) {
           const res = LaptopStoreCart.removeFromCart(removeBtn.dataset.id);
           LaptopStoreUI.showAlert("cart-alert", res.message, "success");
+          LaptopStoreToast.info(res.message);
           renderCart();
         }
       });
@@ -180,31 +187,36 @@
         if (!input) return;
         const res = LaptopStoreCart.updateQuantity(input.dataset.id, Number(input.value));
         LaptopStoreUI.showAlert("cart-alert", res.message, res.success ? "success" : "error");
+        if (res.success) {
+          LaptopStoreToast.success(res.message);
+        } else {
+          LaptopStoreToast.error(res.message);
+        }
         renderCart();
       });
 
       document.getElementById("btn-clear-cart").addEventListener("click", () => {
         const res = LaptopStoreCart.clearCart();
         LaptopStoreUI.showAlert("cart-alert", res.message, "success");
+        LaptopStoreToast.info(res.message);
         renderCart();
       });
 
       document.getElementById("btn-checkout").addEventListener("click", () => {
         const items = LaptopStoreCart.getCartItemsWithDetails();
-        if (items.length === 0) return;
-        const invalidItem = items.find((i) => i.stock <= 0 || i.quantity > i.stock);
-        if (invalidItem) {
-          LaptopStoreUI.showAlert(
-            "cart-alert",
-            `Sản phẩm "${invalidItem.name}" không đủ tồn kho (${invalidItem.stock}). Vui lòng điều chỉnh số lượng.`,
-            "error"
-          );
+        if (items.length === 0) {
+          LaptopStoreToast.warning("Giỏ hàng đang trống.");
           return;
         }
-        const totalText = LaptopStoreStorage.formatCurrency(LaptopStoreCart.getCartTotal());
-        LaptopStoreCart.clearCart();
-        renderCart();
-        LaptopStoreUI.showAlert("cart-alert", `Đặt hàng thành công! Tổng thanh toán: ${totalText}.`, "success");
+        const invalidItem = items.find((i) => i.stock <= 0 || i.quantity > i.stock);
+        if (invalidItem) {
+          const msg = `Sản phẩm "${invalidItem.name}" không đủ tồn kho (${invalidItem.stock}). Vui lòng điều chỉnh số lượng.`;
+          LaptopStoreUI.showAlert("cart-alert", msg, "error");
+          LaptopStoreToast.error(msg);
+          return;
+        }
+        LaptopStoreToast.queueNextPage("Bắt đầu quy trình xác nhận đơn hàng & thanh toán.", "info");
+        window.location.href = "checkout.html";
       });
 
       renderCart();

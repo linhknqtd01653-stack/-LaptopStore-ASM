@@ -3,7 +3,8 @@
     PRODUCTS: "laptopstore_products",
     USERS: "laptopstore_users",
     CURRENT_USER: "laptopstore_current_user",
-    CART: "laptopstore_cart"
+    CART: "laptopstore_cart",
+    ORDERS: "laptopstore_orders"
   };
 
   function clone(obj) {
@@ -59,16 +60,33 @@
     if (!localStorage.getItem(KEYS.CART)) {
       localStorage.setItem(KEYS.CART, JSON.stringify([]));
     }
+
+    if (!localStorage.getItem(KEYS.ORDERS)) {
+      localStorage.setItem(KEYS.ORDERS, JSON.stringify([]));
+    }
+  }
+
+  function safeSetItem(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch (e) {
+      if (global.LaptopStoreToast) {
+        global.LaptopStoreToast.error("Không thể lưu dữ liệu vào LocalStorage. Vui lòng kiểm tra dung lượng hoặc chế độ riêng tư của trình duyệt.");
+      }
+      return false;
+    }
   }
 
   function resetDemoData() {
     const { DEFAULT_PRODUCTS, DEFAULT_USERS, MAX_PRODUCTS } = global.LaptopStoreData;
-    localStorage.setItem(
+    safeSetItem(
       KEYS.PRODUCTS,
       JSON.stringify(clone(DEFAULT_PRODUCTS).slice(0, MAX_PRODUCTS))
     );
-    localStorage.setItem(KEYS.USERS, JSON.stringify(clone(DEFAULT_USERS)));
-    localStorage.setItem(KEYS.CART, JSON.stringify([]));
+    safeSetItem(KEYS.USERS, JSON.stringify(clone(DEFAULT_USERS)));
+    safeSetItem(KEYS.CART, JSON.stringify([]));
+    // Giữ nguyên lịch sử đơn hàng (laptopstore_orders) theo quy tắc nghiệp vụ
   }
 
   function getProducts() {
@@ -126,11 +144,40 @@
   }
 
   function saveCart(cart) {
-    localStorage.setItem(KEYS.CART, JSON.stringify(cart));
+    safeSetItem(KEYS.CART, JSON.stringify(cart));
+  }
+
+  function getOrders() {
+    initSeedData();
+    try {
+      const parsed = JSON.parse(localStorage.getItem(KEYS.ORDERS));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveOrders(orders) {
+    return safeSetItem(KEYS.ORDERS, JSON.stringify(Array.isArray(orders) ? orders : []));
   }
 
   function formatCurrency(amount) {
     return new Intl.NumberFormat("vi-VN").format(Number(amount || 0)) + " ₫";
+  }
+
+  function formatDateTime(isoString) {
+    if (!isoString) return "—";
+    try {
+      return new Intl.DateTimeFormat("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(new Date(isoString));
+    } catch (e) {
+      return String(isoString);
+    }
   }
 
   initSeedData();
@@ -147,6 +194,10 @@
     setCurrentUser,
     getCart,
     saveCart,
-    formatCurrency
+    getOrders,
+    saveOrders,
+    safeSetItem,
+    formatCurrency,
+    formatDateTime
   };
 })(window);

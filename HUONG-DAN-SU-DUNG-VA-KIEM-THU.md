@@ -52,7 +52,14 @@ Sau đó mở trình duyệt (Google Chrome / Edge) truy cập:
 1. Tại `index.html`, `products.html` hoặc `product-detail.html`, nhấn **Thêm vào giỏ** (có thể tìm theo tên, lọc theo 7 hãng hoặc sắp xếp giá tăng/giảm trên `products.html`).
 2. Nhấn **Giỏ hàng** trên thanh điều hướng (`cart.html`) để xem danh sách đã chọn:
    - Bấm **`+`** / **`-`** hoặc nhập số để tăng/giảm số lượng (nếu vượt quá tồn kho hiện có, hệ thống sẽ chặn và báo `"Số lượng vượt quá tồn kho hiện có."`; giảm về `0` sẽ tự xóa).
-   - Bấm **Xóa** để xóa từng món, **Xóa toàn bộ giỏ** hoặc **Đặt hàng ngay**.
+   - Bấm **Xóa** để xóa từng món, **Xóa toàn bộ giỏ** hoặc **Tiến hành thanh toán** (chuyển sang `checkout.html`).
+
+### 2.3b. Quy trình Thanh toán DEMO & Theo dõi Đơn hàng (`checkout.html`, `orders.html`, `order-success.html`)
+1. Tại `checkout.html` (yêu cầu đăng nhập), nhập **Họ tên**, **SĐT Việt Nam**, **Địa chỉ nhận hàng** và chọn **VietQR (DEMO)** hoặc **COD (DEMO)** → nhấn **Xác nhận đặt hàng**.
+2. Hệ thống tạo mã đơn `ORD-YYYYMMDD-XXX` ở trạng thái **Chờ thanh toán / Chờ xác nhận** và **vẫn giữ nguyên giỏ hàng & tồn kho** (nếu chọn VietQR và bấm *"Tôi đã chuyển khoản"*, hệ thống chỉ ghi nhận yêu cầu đối soát để chờ Admin, không tự đánh dấu Đã thanh toán).
+3. Muốn điền thông tin tài khoản ngân hàng VietQR thật (hiển thị QR động theo số tiền & mã đơn): mở `Website/js/data.js`, sửa `PAYMENT_CONFIG` (`bankId`, `bankName`, `accountNumber`, `accountName`, `vietQrEnabled: true`).
+4. Khách hàng vào **Đơn hàng** (`orders.html`) để xem riêng các đơn hàng của tài khoản mình.
+5. Admin vào `admin.html` → tab **Quản lý đơn hàng**, mở chi tiết đơn, nhập ghi chú/mã đối soát và bấm **Xác nhận đã thanh toán (DEMO)** → tồn kho tự trừ 1 lần và các sản phẩm đã mua tự xóa khỏi giỏ. Khi hủy đơn đã trừ kho, hệ thống tự hoàn lại tồn kho.
 
 ### 2.4. Cách Quản lý sản phẩm bằng Admin (Thêm / Sửa / Xóa)
 1. Đăng nhập bằng tài khoản Admin (`admin` / `Admin@123`), trình duyệt tự mở `admin.html` (nếu đang đăng nhập `USER` mà vào `admin.html` sẽ thấy thông báo chặn quyền).
@@ -63,15 +70,16 @@ Sau đó mở trình duyệt (Google Chrome / Edge) truy cập:
    - **Khôi phục dữ liệu mẫu:** Nhấn nút **Khôi phục dữ liệu mẫu** ở góc trên bên phải để đưa danh sách về lại 7 sản phẩm mặc định ban đầu.
 
 ### 2.5. Dữ liệu Website được lưu ở đâu?
-Website không dùng cơ sở dữ liệu ngoài mà lưu trực tiếp trên **LocalStorage của trình duyệt** (có thể xem bằng `F12` → tab **Application** → **Local Storage** → `http://localhost:8080`) với 4 khóa:
+Website không dùng cơ sở dữ liệu ngoài mà lưu trực tiếp trên **LocalStorage của trình duyệt** (có thể xem bằng `F12` → tab **Application** → **Local Storage** → `http://localhost:8080`) với 6 khóa:
 - `laptopstore_products`: Danh sách sản phẩm (tối đa 8 sản phẩm).
 - `laptopstore_users`: Danh sách tài khoản người dùng.
 - `laptopstore_current_user`: Thông tin phiên đang đăng nhập (`null` nếu đã đăng xuất).
 - `laptopstore_cart`: Danh sách sản phẩm và số lượng trong giỏ hàng.
+- `laptopstore_orders`: Lịch sử đơn hàng độc lập với giỏ hàng (không bị xóa khi F5, đăng xuất hay reset sản phẩm mẫu).
 - `laptopstore_theme`: Chế độ giao diện người dùng đã chọn (`"light"` hoặc `"dark"`).
 
 ### 2.6. Cách bật / tắt Light Mode & Dark Mode
-- Trên thanh điều hướng của **tất cả 7 trang**, nhấn nút **Tối** (icon mặt trăng) để chuyển sang giao diện tối xanh đen hiện đại, hoặc nhấn **Sáng** (icon mặt trời) để quay lại giao diện sáng.
+- Trên thanh điều hướng của **toàn bộ 10 trang** (7 trang chính và các trang đặt hàng/đơn hàng mới), nhấn nút **Tối** (icon mặt trăng) để chuyển sang giao diện tối xanh đen hiện đại, hoặc nhấn **Sáng** (icon mặt trời) để quay lại giao diện sáng.
 - Lựa chọn được lưu tự động trong `localStorage` (`laptopstore_theme`) và áp dụng ngay trước khi trang hiển thị (`js/theme.js`), giúp giữ nguyên chế độ khi tải lại trang hoặc chuyển trang mà không bị chớp trắng.
 
 ---
@@ -86,13 +94,13 @@ Website không dùng cơ sở dữ liệu ngoài mà lưu trực tiếp trên **
 > ```
 
 ### 3.1. Unit Test (`LaptopStore-UnitTest`)
-- **Là gì?** Kiểm thử từng hàm/lớp nghiệp vụ Java riêng lẻ (`ProductValidator`, `ProductService`, `UserService`, `AuthService`, `CartService`) ở mức code bằng JUnit 5, không cần mở trình duyệt.
+- **Là gì?** Kiểm thử từng hàm/lớp nghiệp vụ Java riêng lẻ (`ProductValidator`, `ProductService`, `UserService`, `AuthService`, `CartService`, `OrderService`) ở mức code bằng JUnit 5, không cần mở trình duyệt.
 - **Chạy ở đâu?** Tại thư mục `LaptopStore-ASM\LaptopStore-UnitTest`:
   ```powershell
   cd C:\Users\ENDLESS\.gemini\antigravity\scratch\LaptopStore-ASM\LaptopStore-UnitTest
   mvn clean test
   ```
-  *(Thực tế hiện tại: **48/48 Passed**, 0 Failed, 0 Skipped).*
+  *(Thực tế hiện tại: **60/60 Passed**, 0 Failed, 0 Skipped).*
 
 ### 3.2. Selenium Test (`LaptopStore-SeleniumTest`)
 - **Là gì?** Kiểm thử tự động giao diện người dùng (UI Automation) trực tiếp trên Google Chrome thật (đăng ký, đăng nhập, phân quyền, CRUD sản phẩm, giỏ hàng, Light/Dark Mode, ảnh thực tế, responsive Desktop/Tablet/Mobile) theo mô hình Page Object Model. `BaseTest` tự mở sẵn HTTP Server nội bộ phục vụ thư mục `Website/` nên bạn không cần bật server thủ công trước.
@@ -106,17 +114,17 @@ Website không dùng cơ sở dữ liệu ngoài mà lưu trực tiếp trên **
   # Chạy hiện cửa sổ Chrome trực tiếp để quan sát / demo bảo vệ
   mvn test -Dheadless=false
   ```
-  *(Thực tế hiện tại sau nâng cấp giao diện: **31/31 Passed**, 0 Failed, 0 Skipped).*
+  *(Thực tế hiện tại sau nâng cấp Checkout, Đơn hàng & Toast: **37/37 Passed**, 0 Failed, 0 Skipped).*
 
 ### 3.3. Smoke Test
-- **Là gì?** Tập con các bài test cốt lõi nhất (được gắn nhãn `@Tag("smoke")`) để kiểm tra nhanh các luồng sống còn (đăng ký hợp lệ, đăng nhập/đăng xuất, thêm/sửa/xóa sản phẩm, giỏ hàng).
+- **Là gì?** Tập con các bài test cốt lõi nhất (được gắn nhãn `@Tag("smoke")`) để kiểm tra nhanh các luồng sống còn (đăng ký hợp lệ, đăng nhập/đăng xuất, thêm/sửa/xóa sản phẩm, giỏ hàng, thanh toán DEMO & Toast).
 - **Cách chạy:**
   ```powershell
-  # Smoke Test tầng Unit Test (7 tests)
+  # Smoke Test tầng Unit Test (9 tests)
   cd C:\Users\ENDLESS\.gemini\antigravity\scratch\LaptopStore-ASM\LaptopStore-UnitTest
   mvn test -Dgroups=smoke
 
-  # Smoke Test tầng Selenium UI (8 tests)
+  # Smoke Test tầng Selenium UI (11 tests)
   cd C:\Users\ENDLESS\.gemini\antigravity\scratch\LaptopStore-ASM\LaptopStore-SeleniumTest
   mvn test -Dgroups=smoke -Dheadless=true
   ```
@@ -138,7 +146,7 @@ Website không dùng cơ sở dữ liệu ngoài mà lưu trực tiếp trên **
 | Tên tệp / Thư mục | Công dụng chính |
 |---|---|
 | `Documents/Test-Plan.docx` | **Kế hoạch kiểm thử (Test Plan):** Tài liệu Word trình bày mục tiêu, phạm vi (In/Out-of-Scope), chiến lược, công cụ, môi trường, nhân sự, tiến độ 8 giai đoạn, tiêu chí vào/ra và quản lý rủi ro. |
-| `Documents/Test-Cases.xlsx` | **Bảng Test Case Excel:** Gồm **62 Test Case** chi tiết (11 cột: ID, Tên, Chức năng, Mục tiêu, Điều kiện tiên quyết, Đầu vào, Các bước, Mong đợi, Thực tế, Trạng thái Pass/Fail, Kỹ thuật kiểm thử) dùng để theo dõi và lọc dữ liệu dễ dàng. |
+| `Documents/Test-Cases.xlsx` | **Bảng Test Case Excel:** Gồm **80 Test Case** chi tiết (11 cột: ID, Tên, Chức năng, Mục tiêu, Điều kiện tiên quyết, Đầu vào, Các bước, Mong đợi, Thực tế, Trạng thái Pass/Fail, Kỹ thuật kiểm thử) dùng để theo dõi và lọc dữ liệu dễ dàng. |
 | `Documents/Test-Cases.pdf` | **Bản PDF của bộ Test Case:** Xuất từ bảng Excel/HTML ở khổ ngang A3 để in ấn, nộp LMS và trình chiếu nhanh khi bảo vệ mà không sợ lệch định dạng. |
 | `Reports/jacoco/index.html` | **JaCoCo Coverage Report:** Báo cáo thống kê bao nhiêu phần trăm câu lệnh (`Instructions`), nhánh (`Branches`), dòng (`Lines`) và phương thức (`Methods`) trong mã Java đã được bộ Unit Test kiểm thử qua. |
 | `Reports/Selenium-ExtentReport.html` | **Selenium ExtentReport:** Báo cáo HTML tương tác liệt kê từng kịch bản kiểm thử UI Selenium (`@Tag`, thời gian chạy, trạng thái Pass/Fail, stack trace và ảnh chụp màn hình nếu lỗi). |
@@ -155,7 +163,7 @@ Website không dùng cơ sở dữ liệu ngoài mà lưu trực tiếp trên **
 | **Chạy thử Website trên trình duyệt** | Bật HTTP server vào `Website/index.html` |
 | **Xem tài khoản mẫu & quy tắc nghiệp vụ chuẩn** | `Documents/Business-Rules.md` hoặc `Website/js/data.js` |
 | **Xem Kế hoạch kiểm thử (Word)** | `Documents/Test-Plan.docx` |
-| **Xem / lọc 58 Test Case chi tiết** | `Documents/Test-Cases.xlsx` hoặc `Documents/Test-Cases.pdf` |
+| **Xem / lọc 80 Test Case chi tiết** | `Documents/Test-Cases.xlsx` hoặc `Documents/Test-Cases.pdf` |
 | **Xem báo cáo chạy Selenium đẹp nhất** | `Reports/Selenium-ExtentReport.html` *(mở bằng Chrome/Edge)* |
 | **Xem tỷ lệ độ bao phủ Unit Test** | `Reports/jacoco/index.html` *(mở bằng Chrome/Edge)* |
 | **Xem code Unit Test (JUnit 5)** | `LaptopStore-UnitTest/src/test/java/com/laptopstore/...` |

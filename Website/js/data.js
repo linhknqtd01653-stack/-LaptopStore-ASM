@@ -122,10 +122,25 @@
     }
   ];
 
+  // Cấu hình thanh toán VietQR (DEMO)
+  // Lưu ý: Không tự tạo số tài khoản giả. Để hiển thị mã VietQR động thật theo số tiền & mã đơn hàng,
+  // hãy điền thông tin tài khoản hợp lệ của bạn và đổi vietQrEnabled = true.
+  // Xác nhận giao dịch tự động vẫn cần Backend + Webhook ngân hàng; trên LocalStorage chỉ hỗ trợ Admin xác nhận thủ công (DEMO).
+  const PAYMENT_CONFIG = {
+    mode: "DEMO",
+    vietQrEnabled: false,
+    bankId: "",        // Ví dụ mã NAPAS VietQR: "MB", "VCB", "TCB", "ACB", "BIDV", "VPB"
+    bankName: "",      // Ví dụ: "MB Bank"
+    accountNumber: "", // Số tài khoản nhận tiền thật
+    accountName: "",   // Tên chủ tài khoản không dấu in hoa
+    template: "compact2"
+  };
+
   global.LaptopStoreData = {
     MAX_PRODUCTS,
     SUPPORTED_BRANDS,
     DEFAULT_PRODUCTS,
-    DEFAULT_USERS
+    DEFAULT_USERS,
+    PAYMENT_CONFIG
   };
 })(window);

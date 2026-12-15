@@ -62,6 +62,7 @@
           <ul id="nav-links-list" class="nav-links">
             <li><a id="nav-home" href="index.html" class="${activePage === "home" ? "active" : ""}">Trang chủ</a></li>
             <li><a id="nav-products" href="products.html" class="${activePage === "products" ? "active" : ""}">Sản phẩm</a></li>
+            ${user ? `<li><a id="nav-orders" href="orders.html" class="${activePage === "orders" ? "active" : ""}">Đơn hàng</a></li>` : ""}
             <li><a id="nav-admin-link" href="admin.html" class="${activePage === "admin" ? "active" : ""}">Quản lý SP</a></li>
           </ul>
 
@@ -100,6 +101,9 @@
     if (logoutBtn) {
       logoutBtn.addEventListener("click", () => {
         const res = global.LaptopStoreAuth.logoutUser();
+        if (global.LaptopStoreToast) {
+          global.LaptopStoreToast.queueNextPage("Đăng xuất thành công.", "info");
+        }
         window.location.href = res.redirectUrl;
       });
     }
@@ -122,6 +126,7 @@
               <li><a href="products.html">Danh sách sản phẩm</a></li>
               <li><a href="products.html?brand=MacBook">Apple MacBook</a></li>
               <li><a href="cart.html">Giỏ hàng của bạn</a></li>
+              <li><a href="orders.html">Đơn hàng của tôi</a></li>
             </ul>
           </div>
           <div>

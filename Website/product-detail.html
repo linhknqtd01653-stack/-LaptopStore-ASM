@@ -29,6 +29,7 @@
 
   <footer id="site-footer" class="site-footer"></footer>
 
+  <script src="js/toast.js"></script>
   <script src="js/data.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/validation.js"></script>
@@ -48,6 +49,7 @@
 
       if (!product) {
         container.innerHTML = `<div class="card"><h2>Không tìm thấy sản phẩm</h2><p style="margin-top:8px;">Sản phẩm bạn yêu cầu không tồn tại hoặc đã bị xóa.</p></div>`;
+        LaptopStoreToast.error("Không tìm thấy sản phẩm.");
         return;
       }
 
@@ -121,6 +123,11 @@
         const qty = Number(qtyInput.value);
         const res = LaptopStoreCart.addToCart(product.id, qty);
         LaptopStoreUI.showAlert("detail-alert", res.message, res.success ? "success" : "error");
+        if (res.success) {
+          LaptopStoreToast.success(res.message);
+        } else {
+          LaptopStoreToast.error(res.message);
+        }
         LaptopStoreUI.updateCartBadge();
       });
 
@@ -135,6 +142,11 @@
           if (!btn) return;
           const res = LaptopStoreCart.addToCart(btn.dataset.id, 1);
           LaptopStoreUI.showAlert("detail-alert", res.message, res.success ? "success" : "error");
+          if (res.success) {
+            LaptopStoreToast.success(res.message);
+          } else {
+            LaptopStoreToast.error(res.message);
+          }
           LaptopStoreUI.updateCartBadge();
         });
       }

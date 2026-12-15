@@ -80,3 +80,27 @@ Khi bổ sung log kiểm tra giá trị input ngay trước khi click nút Đăn
   ```
 - Chạy lại toàn bộ suite `LaptopStore-SeleniumTest` (sau khi gỡ bỏ dòng log debug tạm):
   **27/27 tests Passed, 0 Failures, 0 Errors, 0 Skipped.**
+
+---
+
+## Lỗi 3: `OrderCheckoutAndToastTest.toastNotificationsAppearAcrossKeyUserActions` thất bại ở bước chờ Toast vượt tồn kho (Nâng cấp Checkout & Toast)
+
+### 1. Stack Trace thực tế khi chạy `mvn test -Dtest=OrderCheckoutAndToastTest`
+```text
+[ERROR] com.laptopstore.tests.OrderCheckoutAndToastTest.toastNotificationsAppearAcrossKeyUserActions -- Time elapsed: 3.085 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+	at com.laptopstore.tests.OrderCheckoutAndToastTest.toastNotificationsAppearAcrossKeyUserActions(OrderCheckoutAndToastTest.java:53)
+```
+
+### 2. Nguyên nhân gốc (kiểm chứng qua ảnh chụp màn hình lỗi tự động)
+- Khi xem ảnh chụp màn hình do `ExtentTestExtension` lưu lại (`toastNotificationsAppearAcrossKeyUserActions_20261215_101744_835.png`), trên trang `cart.html` đang có sẵn 1 Toast màu xanh dương `"Cập nhật số lượng thành công."` và 1 Toast màu đỏ `"Số lượng vượt quá tồn kho hiện có."` vừa được `appendChild` và đang chạy animation `requestAnimationFrame` (`opacity` chuyển từ `0 -> 1`).
+- Hàm `BasePage.hasToastContaining()` ban đầu chỉ chờ `!d.findElements(...).isEmpty()`, nên điều kiện thỏa mãn ngay lập tức trên Toast xanh dương cũ trước khi Toast đỏ kịp nhận chuỗi text/class `.show`, dẫn đến trả về `false`.
+
+### 3. Cách khắc phục
+1. Trong `Website/js/toast.js`: dùng `void toast.offsetWidth; toast.classList.add("show");` để kích hoạt reflow ngay thay vì trễ qua `requestAnimationFrame`.
+2. Trong `BasePage.java`: sửa `hasToastContaining(expectedSubstring)` sử dụng `wait.until(...)` kiểm tra trực tiếp `textContent` của toàn bộ `.toast .toast-message` chứa chuỗi mong đợi (tối đa timeout 10s của `WebDriverWait`).
+
+### 4. Kết quả sau khi sửa
+- Chạy lại toàn bộ suite `LaptopStore-SeleniumTest`: **37/37 tests Passed, 0 Failures, 0 Errors, 0 Skipped.**
+- Chạy lại Smoke Test (`-Dgroups=smoke`): Unit Test **9/9 Passed**, Selenium Test **11/11 Passed**.

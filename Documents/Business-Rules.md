@@ -107,6 +107,30 @@ Tài liệu này là **Nguồn chân lý duy nhất (Single Source of Truth)** c
 
 ---
 
+### Nhóm D: Thanh toán DEMO, Đơn hàng, Tồn kho & Toast Notification
+
+- **BR-14 – Quy trình Đặt hàng & VietQR (Chế độ DEMO)**
+  - Trước khi đặt đơn phải kiểm tra đăng nhập, họ tên (2–80 ký tự), SĐT Việt Nam (`^(0|\+84)\d{8,10}$`), địa chỉ (8–300 ký tự) và tồn kho thực tế từng sản phẩm.
+  - Tạo mã đơn duy nhất dạng `ORD-YYYYMMDD-XXX`, kèm `idempotencyKey` chống tạo trùng khi bấm nhiều lần.
+  - Không tự bịa số tài khoản/ảnh QR giả khi chưa cấu hình `PAYMENT_CONFIG`; không tự đánh dấu `PAID` khi khách bấm *"Tôi đã chuyển khoản"*.
+  - Đơn hàng ở trạng thái `PENDING` / `FAILED` / `CANCELLED` phải **giữ nguyên giỏ hàng** và chưa trừ tồn kho.
+
+- **BR-15 – Xác nhận thanh toán thủ công (DEMO) & Cập nhật tồn kho / giỏ hàng**
+  - Chỉ `ADMIN` được xác nhận thanh toán DEMO (bắt buộc nhập mã giao dịch / ghi chú đối soát `>= 5` ký tự).
+  - Khi xác nhận thanh toán thành công: trừ tồn kho **đúng 1 lần** (`stockDeducted = true`), chỉ xóa đúng số lượng sản phẩm đã thanh toán khỏi giỏ hàng (`cartCleared = true`), đánh dấu `PAID`.
+  - Nếu Admin hủy đơn đã trừ kho: hoàn lại tồn kho **đúng 1 lần** (`stockRestored = true`).
+  - Đơn hàng lưu bản chụp (`snapshot`) giá/tên sản phẩm lúc mua, không bị sai lệch nếu sản phẩm bị sửa/xóa sau đó.
+
+- **BR-16 – Phân quyền Xem đơn hàng & Trạng thái tách biệt**
+  - Tách biệt `paymentStatus` (`PENDING`, `PAID`, `FAILED`, `REFUNDED`) và `orderStatus` (`PENDING_CONFIRMATION`, `PROCESSING`, `SHIPPING`, `COMPLETED`, `CANCELLED`). Không cho chuyển sang `COMPLETED` khi chưa `PAID`.
+  - Khách hàng chỉ xem được đơn hàng thuộc `userId` của chính mình (`orders.html`, `order-success.html`).
+  - Xóa/reset dữ liệu mẫu (`resetDemoData()`) **không được xóa lịch sử đơn hàng**.
+
+- **BR-17 – Hệ thống Toast Notification dùng chung (`toast.js`)**
+  - Hiển thị góc dưới bên phải, 4 loại (`success`, `error`, `warning`, `info`), có icon, nút đóng `×`, tự ẩn sau ~3.2 giây, xếp chồng không đè, hỗ trợ Light/Dark Mode và Responsive, không dùng `alert()`, không hiển thị trùng liên tiếp.
+
+---
+
 ## 2. Cấu trúc Dữ liệu Chuẩn & Tài khoản/Sản phẩm Khởi tạo (Seed Data)
 
 ### 2.1. Khóa LocalStorage (Website)
@@ -116,6 +140,8 @@ Tài liệu này là **Nguồn chân lý duy nhất (Single Source of Truth)** c
 | `laptopstore_users` | JSON Array | Danh sách tài khoản đã đăng ký |
 | `laptopstore_current_user` | JSON Object / null | Thông tin phiên người dùng hiện tại |
 | `laptopstore_cart` | JSON Array | Các mục `{ productId, quantity }` trong giỏ hàng |
+| `laptopstore_orders` | JSON Array | Danh sách đơn hàng độc lập với giỏ hàng (lưu snapshot lúc mua & lịch sử xử lý) |
+| `laptopstore_theme` | String | Giao diện đã chọn (`"light"` hoặc `"dark"`) |
 
 ### 2.2. Tài khoản khởi tạo mặc định (Seed Users)
 | Username | Email | Password | Họ và tên | Role |

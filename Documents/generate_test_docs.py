@@ -95,8 +95,8 @@ def build_test_plan_docx(unit_summary, selenium_summary):
          "Kèm theo ứng dụng là hai dự án kiểm thử độc lập bằng Java Maven: LaptopStore-UnitTest (JUnit 5 + JaCoCo) "
          "và LaptopStore-SeleniumTest (Selenium WebDriver + Page Object Model + ExtentReports)."),
         ("2. Mục tiêu kiểm thử",
-         "• Đảm bảo toàn bộ quy tắc nghiệp vụ BR-01 đến BR-13 hoạt động chính xác, đồng nhất giữa giao diện web và tầng nghiệp vụ Java.\n"
-         "• Phát hiện sớm lỗi xử lý biên (giới hạn 8 sản phẩm, giá <= 0, tồn kho âm, độ dài mật khẩu, vượt tồn kho giỏ hàng).\n"
+         "• Đảm bảo toàn bộ quy tắc nghiệp vụ BR-01 đến BR-17 hoạt động chính xác, đồng nhất giữa giao diện web và tầng nghiệp vụ Java.\n"
+         "• Phát hiện sớm lỗi xử lý biên (giới hạn 8 sản phẩm, giá <= 0, tồn kho âm, độ dài mật khẩu, vượt tồn kho giỏ hàng, chống trừ kho 2 lần khi thanh toán/hủy đơn).\n"
          "• Tự động hóa hồi quy (Regression) và Smoke Test thông qua JUnit 5, Selenium WebDriver và GitHub Actions."),
         ("3. Phạm vi kiểm thử",
          "Áp dụng kiểm thử hộp trắng/đơn vị cho các lớp Service & Validator Java và kiểm thử hộp đen/E2E trên trình duyệt Google Chrome cho website Laptop Store."),
@@ -105,10 +105,11 @@ def build_test_plan_docx(unit_summary, selenium_summary):
          "• Đăng nhập, phân quyền Admin/User, chuyển hướng và đăng xuất.\n"
          "• Quản lý sản phẩm Admin (CRUD: Create, Read, Update, Delete; ràng buộc tối đa 8 sản phẩm, không trùng mã, giá > 0, tồn kho >= 0).\n"
          "• Tìm kiếm theo tên, lọc theo thương hiệu, sắp xếp giá tăng/giảm.\n"
-         "• Giỏ hàng (thêm, cộng dồn, tăng/giảm số lượng, xóa, tính tổng tiền, chặn vượt tồn kho).\n"
-         "• Unit Test các lớp Java: ProductValidator, ProductService, UserService, AuthService, CartService."),
+         "• Giỏ hàng, quy trình xác nhận đặt hàng, VietQR/COD (chế độ DEMO), xác nhận thanh toán thủ công Admin, cập nhật/hoàn tồn kho, Đơn hàng của tôi & phân quyền xem đơn.\n"
+         "• Hệ thống Toast Notification dùng chung trên toàn bộ website, Light/Dark Mode và Responsive.\n"
+         "• Unit Test các lớp Java: ProductValidator, ProductService, UserService, AuthService, CartService, OrderService."),
         ("5. Chức năng không thuộc phạm vi (Out-of-Scope)",
-         "• Cổng thanh toán trực tuyến thực tế (VNPay/MoMo/Thẻ tín dụng).\n"
+         "• Tích hợp cổng thanh toán trực tuyến / Webhook đối soát giao dịch ngân hàng tự động phía máy chủ (website hiện vận hành ở chế độ DEMO trên LocalStorage).\n"
          "• Kiểm thử hiệu năng tải cao (Load/Stress Testing) trên hạ tầng Server/CSDL thực.\n"
          "• Kiểm thử ứng dụng di động native (Android/iOS)."),
         ("6. Chiến lược kiểm thử",
@@ -140,7 +141,7 @@ def build_test_plan_docx(unit_summary, selenium_summary):
          "• Giai đoạn 8: Kiểm tra toàn bộ và chốt Checklist ASM."),
         ("11. Tiêu chí bắt đầu kiểm thử (Entry Criteria)",
          "• Tài liệu Business-Rules.md đã được phê duyệt.\n"
-         "• Website chạy ổn định qua HTTP và trả mã 200 trên cả 7 trang.\n"
+         "• Website chạy ổn định qua HTTP và trả mã 200 trên toàn bộ 10 trang HTML.\n"
          "• Bộ khung Maven (LaptopStore-UnitTest & LaptopStore-SeleniumTest) biên dịch thành công không lỗi."),
         ("12. Tiêu chí kết thúc kiểm thử (Exit Criteria)",
          f"• 100% Test Case nghiêm trọng (Smoke Test) và các Test Case đã thiết kế đều được thực thi (Hiện tại: Unit Test {unit_summary['passed']}/{unit_summary['total']} Passed, Selenium {selenium_summary['passed']}/{selenium_summary['total']} Passed).\n"
@@ -421,6 +422,55 @@ def get_test_cases_catalog():
          "Hiển thị đúng 1 dòng LP002 (Dell XPS 13 9340)",
          "SELENIUM", "ThemeAndResponsiveTest", "adminDashboardAndBrandFilterShouldWork", "Kiểm thử dương tính"),
 
+        # --- THANH TOÁN DEMO, ĐƠN HÀNG & TOAST NOTIFICATION (Selenium: OrderCheckoutAndToastTest) ---
+        ("ORD-01", "Toast Notification đồng bộ trên Đăng nhập, Giỏ hàng, Quá tồn kho và Đăng xuất", "Toast Notification",
+         "Kiểm tra hệ thống Toast hiển thị đúng màu, nội dung tiếng Việt trên các thao tác cốt lõi (Smoke)",
+         "Khởi động trên login.html ở trạng thái sạch",
+         "Sai mật khẩu -> Đúng mật khẩu -> Thêm LP003 -> Tăng vượt tồn 3 -> Đăng xuất",
+         "1. Đăng nhập sai kiểm tra toast-error\n2. Đăng nhập đúng kiểm tra toast chuyển trang\n3. Thêm LP003 vào giỏ\n4. Tăng vượt tồn kho kiểm tra toast lỗi\n5. Đăng xuất kiểm tra toast thông báo",
+         "Tất cả Toast hiển thị đúng nội dung và kiểu trạng thái mà không dùng alert()",
+         "SELENIUM", "OrderCheckoutAndToastTest", "toastNotificationsAppearAcrossKeyUserActions", "Kiểm thử E2E & UI | Smoke"),
+
+        ("ORD-02", "Kiểm tra ràng buộc Checkout và chế độ VietQR DEMO trung thực", "Thanh toán & VietQR",
+         "Xác nhận chặn thiếu thông tin nhận hàng và bấm 'Tôi đã chuyển khoản' không tự đánh dấu PAID (BR-14)",
+         "User user01 có LP003 trong giỏ",
+         "Lần 1: bỏ trống SĐT/địa chỉ | Lần 2: SĐT 0912345678, ĐC hợp lệ, VietQR",
+         "1. Vào checkout.html bấm Đặt hàng khi thiếu SĐT\n2. Nhập đủ thông tin và đặt qua VietQR DEMO\n3. Bấm 'Tôi đã chuyển khoản'",
+         "Chặn khi thiếu SĐT; tạo đơn ORD-YYYYMMDD-001; VietQR chưa cấu hình không tạo STK giả; giỏ hàng giữ nguyên và TT vẫn Chờ thanh toán",
+         "SELENIUM", "OrderCheckoutAndToastTest", "checkoutValidationAndHonestVietQrDemoBehavior", "Kiểm thử nghiệp vụ & âm tính"),
+
+        ("ORD-03", "Khách hủy thanh toán trên giao diện QR giữ nguyên giỏ hàng", "Thanh toán & VietQR",
+         "Kiểm tra khi khách bấm Hủy thanh toán thì không mất sản phẩm trong giỏ (BR-14)",
+         "User user01 đã tạo đơn VietQR đang chờ thanh toán",
+         "Nhấn nút #btn-cancel-payment",
+         "1. Tạo đơn VietQR DEMO\n2. Nhấn Hủy thanh toán",
+         "Trạng thái thanh toán thành Thanh toán thất bại, đơn Đã hủy, badge giỏ hàng vẫn = 1",
+         "SELENIUM", "OrderCheckoutAndToastTest", "customerCancelQrPaymentPreservesCart", "Kiểm thử chuyển trạng thái"),
+
+        ("ORD-04", "Luồng E2E hoàn chỉnh: Đặt đơn, Admin xác nhận DEMO, trừ kho, xóa giỏ và Order Success", "Đơn hàng E2E",
+         "Kiểm thử trọn vẹn quy trình mua hàng từ giỏ tới Admin xác nhận thanh toán DEMO (Smoke)",
+         "LP003 có tồn kho = 3, user01 đã đăng nhập",
+         "Đặt LP003 (SL=1) -> Admin nhập đối soát 'VCB FT261215001' -> Đổi TT 'Đang xử lý'",
+         "1. Tạo đơn VietQR\n2. Admin vào Quản lý đơn hàng xác nhận thanh toán DEMO\n3. Kiểm tra kho LP003 (3->2) và giỏ hàng về 0\n4. Mở order-success.html",
+         "Tồn kho LP003 giảm từ 3 xuống 2, giỏ về 0, order-success.html hiển thị 'Đặt hàng thành công!'",
+         "SELENIUM", "OrderCheckoutAndToastTest", "fullCheckoutAdminConfirmPaymentDeductsStockAndClearsCart", "Kiểm thử E2E | Smoke"),
+
+        ("ORD-05", "Cô lập đơn hàng giữa các khách hàng & Hoàn tồn kho khi Admin hủy đơn đã thanh toán", "Phân quyền & Tồn kho",
+         "Đảm bảo User khác không xem được đơn người khác và hủy đơn đã trừ kho phải hoàn tồn (BR-15, BR-16)",
+         "user01 tạo đơn LP003, đăng ký thêm user02",
+         "user02 truy cập orders.html và order-success.html?id=<đơn user01>; Admin xác nhận rồi hủy đơn",
+         "1. user02 đăng nhập xem đơn của user01\n2. Admin xác nhận thanh toán rồi Hủy đơn hàng",
+         "user02 bị từ chối xem đơn của user01; khi Admin hủy đơn đã thanh toán thì tồn kho LP003 hoàn lại 3",
+         "SELENIUM", "OrderCheckoutAndToastTest", "orderIsolationAndStockRestoreOnAdminCancel", "Kiểm thử bảo mật & hoàn kho"),
+
+        ("ORD-06", "Kiểm tra Toast Dark Mode và Responsive Checkout / Đơn hàng", "Giao diện & Toast",
+         "Đảm bảo Toast và các trang mới hỗ trợ Dark Mode và không tràn ngang trên Desktop/Mobile",
+         "Chuyển sang Dark Mode trên login.html",
+         "Desktop 1440x900 và Mobile 375x812 trên checkout.html, orders.html, cart.html",
+         "1. Bật Dark Mode và kích hoạt Toast\n2. Đổi viewport và kiểm tra scrollWidth <= clientWidth",
+         "Toast hiển thị rõ trên Dark Mode và tất cả trang mới không bị tràn ngang",
+         "SELENIUM", "OrderCheckoutAndToastTest", "toastDarkModeAndResponsiveCheckoutOrders", "Kiểm thử Responsive & Theme"),
+
         # --- UNIT TEST JUNIT 5 (LaptopStore-UnitTest) ---
         ("UTC-PV-01", "ProductValidator - Biên hợp lệ dưới (giá=1, tồn=0, tên 3 ký tự)", "Unit Test - Validator",
          "Kiểm tra biên dưới hợp lệ của đối tượng Product",
@@ -669,6 +719,103 @@ def get_test_cases_catalog():
          "Gọi các hàm với dữ liệu biên âm/0",
          "Ném IllegalStateException khi hết hàng và IllegalArgumentException khi số lượng <= 0",
          "UNIT", "CartServiceTest", "addToCart_outOfStockOrInvalidQty_shouldThrow", "BVA & Exception Testing"),
+
+        # --- ĐƠN HÀNG & THANH TOÁN DEMO (Unit Test: OrderServiceTest) ---
+        ("UTC-OR-01", "OrderService - Tạo đơn giữ nguyên giỏ và tồn kho khi chờ thanh toán", "Unit Test - OrderService",
+         "Kiểm tra BR-14 tạo đơn ở trạng thái PENDING chưa trừ kho/giỏ (Smoke)",
+         "Giỏ có LP003 (SL=2, stock=3)",
+         "createOrder(user01, VietQR, IDEMP-001)",
+         "Gọi orderService.createOrder()",
+         "Mã ORD-YYYYMMDD-001, PENDING, giỏ giữ nguyên 2 và kho giữ nguyên 3",
+         "UNIT", "OrderServiceTest", "createOrderShouldPreserveCartAndStockUntilPaymentConfirmed", "Positive Testing | Smoke"),
+
+        ("UTC-OR-02", "OrderService - Chống tạo trùng đơn hàng với idempotencyKey", "Unit Test - OrderService",
+         "Kiểm tra nhấn Đặt hàng nhiều lần cùng idempotencyKey",
+         "Giỏ có LP001 (SL=1)",
+         "Gọi createOrder 2 lần với key='KEY-REPEAT'",
+         "Gọi lặp createOrder với cùng idempotencyKey",
+         "Trả về cùng 1 mã đơn, danh sách chỉ có đúng 1 đơn hàng",
+         "UNIT", "OrderServiceTest", "createOrderWithSameIdempotencyKeyShouldReturnExistingOrder", "Idempotency Testing"),
+
+        ("UTC-OR-03", "OrderService - Chặn đặt hàng khi thiếu địa chỉ hoặc sai SĐT", "Unit Test - OrderService",
+         "Kiểm tra validate thông tin giao hàng BR-14",
+         "Giỏ có LP001",
+         "SĐT='123' và địa chỉ='HN'",
+         "Gọi createOrder với dữ liệu không hợp lệ",
+         "Đều ném IllegalArgumentException",
+         "UNIT", "OrderServiceTest", "createOrderInvalidCustomerInfoShouldThrow", "Negative Testing"),
+
+        ("UTC-OR-04", "OrderService - Chặn đặt hàng khi giỏ hàng trống", "Unit Test - OrderService",
+         "Kiểm tra không cho tạo đơn từ giỏ rỗng",
+         "Giỏ hàng rỗng",
+         "createOrder với giỏ rỗng",
+         "Gọi orderService.createOrder()",
+         "Ném IllegalStateException: 'Giỏ hàng đang trống...'",
+         "UNIT", "OrderServiceTest", "createOrderEmptyCartShouldThrow", "Exception Testing"),
+
+        ("UTC-OR-05", "OrderService - Khách báo đã chuyển khoản không tự đánh dấu PAID", "Unit Test - OrderService",
+         "Kiểm tra nguyên tắc trung thực DEMO VietQR",
+         "Đơn VietQR đang PENDING",
+         "reportCustomerTransfer(orderId, user01)",
+         "Gọi reportCustomerTransfer()",
+         "customerReportedTransfer=true nhưng paymentStatus vẫn PENDING, kho & giỏ giữ nguyên",
+         "UNIT", "OrderServiceTest", "customerReportTransferShouldNotMarkPaid", "Business Rule DEMO"),
+
+        ("UTC-OR-06", "OrderService - Khách hủy thanh toán giữ nguyên giỏ và tồn kho", "Unit Test - OrderService",
+         "Kiểm tra BR-14 khi khách hủy trước khi xác nhận thanh toán",
+         "Đơn PENDING chưa trừ kho",
+         "cancelPaymentByCustomer(orderId, user01)",
+         "Gọi cancelPaymentByCustomer()",
+         "Đơn chuyển FAILED/CANCELLED, giỏ = 1 và tồn kho LP003 giữ nguyên = 3",
+         "UNIT", "OrderServiceTest", "customerCancelPaymentShouldKeepCart", "State Transition"),
+
+        ("UTC-OR-07", "OrderService - Admin xác nhận thanh toán DEMO trừ kho 1 lần & xóa đúng SP đã mua", "Unit Test - OrderService",
+         "Kiểm tra BR-15 chỉ xóa SP đã mua khỏi giỏ, trừ kho 1 lần (Smoke)",
+         "Đơn gồm LP003 (x2), giỏ hiện có thêm LP005 (x1)",
+         "confirmPaymentDemo(orderId, ADMIN, 'VCB FT261215999')",
+         "Xác nhận thanh toán lần 1 rồi thử gọi xác nhận lần 2",
+         "Lần 1 thành công (LP003 còn 1, giỏ chỉ còn LP005); Lần 2 ném IllegalStateException",
+         "UNIT", "OrderServiceTest", "adminConfirmPaymentDemoShouldDeductStockAndRemoveOnlyPurchasedItems", "Positive & Idempotency | Smoke"),
+
+        ("UTC-OR-08", "OrderService - Chặn User thường hoặc ghi chú ngắn xác nhận thanh toán", "Unit Test - OrderService",
+         "Kiểm tra phân quyền Admin và bắt buộc mã đối soát",
+         "Đơn đang PENDING",
+         "Role.USER và ghi chú 'OK'",
+         "Gọi confirmPaymentDemo với quyền USER hoặc ghi chú < 5 ký tự",
+         "Ném SecurityException / IllegalArgumentException",
+         "UNIT", "OrderServiceTest", "confirmPaymentShouldRejectNonAdminAndShortNote", "Authorization & Negative"),
+
+        ("UTC-OR-09", "OrderService - Hủy đơn đã thanh toán hoàn lại tồn kho đúng 1 lần", "Unit Test - OrderService",
+         "Kiểm tra BR-15 hoàn kho khi Admin hủy đơn PAID (không hoàn trùng)",
+         "Đơn LP003 (x2) đã PAID (kho giảm 3 -> 1)",
+         "cancelOrderByAdmin(orderId, ADMIN, true, 'Hoàn tiền DEMO qua VCB')",
+         "Hủy đơn lần 1 -> kiểm tra kho = 3 -> thử hủy tiếp lần 2",
+         "Lần 1: CANCELLED/REFUNDED, LP003 về 3; Lần 2: ném IllegalStateException",
+         "UNIT", "OrderServiceTest", "cancelPaidOrderShouldRestoreStockOnce", "State Transition"),
+
+        ("UTC-OR-10", "OrderService - Chặn hoàn thành đơn khi chưa thanh toán", "Unit Test - OrderService",
+         "Kiểm tra BR-16 không chuyển COMPLETED nếu chưa PAID",
+         "Đơn COD đang PENDING",
+         "updateOrderStatus(orderId, COMPLETED, ADMIN)",
+         "Gọi updateOrderStatus sang COMPLETED",
+         "Ném IllegalStateException",
+         "UNIT", "OrderServiceTest", "cannotCompleteUnpaidOrder", "State Guard"),
+
+        ("UTC-OR-11", "OrderService - Cô lập quyền xem đơn hàng giữa các khách hàng", "Unit Test - OrderService",
+         "Kiểm tra BR-16 khách chỉ xem được đơn của mình",
+         "user01 tạo đơn; tồn tại user02",
+         "getOrdersForUser(user02) và getOrderById(orderId, user02)",
+         "user02 truy xuất đơn của user01",
+         "Danh sách user02 rỗng; getOrderById ném SecurityException",
+         "UNIT", "OrderServiceTest", "customerOrderOwnershipIsolation", "Authorization Testing"),
+
+        ("UTC-OR-12", "OrderService - Snapshot đơn hàng giữ nguyên giá/tên lúc mua", "Unit Test - OrderService",
+         "Kiểm tra bất biến thông tin sản phẩm trong đơn sau khi Admin sửa SP",
+         "user01 đặt LP002 giá 38.99M",
+         "Admin cập nhật LP002 giá mới 45.00M",
+         "Sửa sản phẩm LP002 và kiểm tra lại giá trong đơn hàng cũ",
+         "Đơn hàng vẫn giữ nguyên unitPrice = 38.990.000 và tên gốc",
+         "UNIT", "OrderServiceTest", "orderSnapshotPreservesPurchasePriceAfterProductEdit", "Data Integrity Testing"),
     ]
 
 

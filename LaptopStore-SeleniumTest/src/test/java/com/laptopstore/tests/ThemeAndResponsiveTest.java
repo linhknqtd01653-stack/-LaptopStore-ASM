@@ -23,6 +23,8 @@ class ThemeAndResponsiveTest extends BaseTest {
             "/login.html",
             "/register.html",
             "/cart.html",
+            "/checkout.html",
+            "/orders.html",
             "/admin.html"
     );
 
@@ -75,7 +77,7 @@ class ThemeAndResponsiveTest extends BaseTest {
         );
         for (Dimension size : viewports) {
             driver.manage().window().setSize(size);
-            for (String path : List.of("/index.html", "/products.html", "/product-detail.html?id=LP001", "/login.html", "/cart.html")) {
+            for (String path : List.of("/index.html", "/products.html", "/product-detail.html?id=LP001", "/login.html", "/cart.html", "/checkout.html", "/orders.html")) {
                 navigateTo(path);
                 Boolean fits = (Boolean) ((JavascriptExecutor) driver).executeScript(
                         "return document.documentElement.scrollWidth <= document.documentElement.clientWidth;"

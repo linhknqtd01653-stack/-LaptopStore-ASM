@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OrderService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">LaptopStore-UnitTest</a> &gt; <a href="index.source.html" class="el_package">com.laptopstore.service</a> &gt; <span class="el_source">OrderService.java</span></div><h1>OrderService.java</h1><pre class="source lang-java linenums">package com.laptopstore.service;
+
+import com.laptopstore.model.CartItem;
+import com.laptopstore.model.Order;
+import com.laptopstore.model.OrderItem;
+import com.laptopstore.model.OrderStatus;
+import com.laptopstore.model.PaymentMethod;
+import com.laptopstore.model.PaymentStatus;
+import com.laptopstore.model.Product;
+import com.laptopstore.model.Role;
+import com.laptopstore.model.User;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.regex.Pattern;
+
+/**
+ * Dịch vụ xử lý đặt hàng, xác nhận thanh toán (DEMO), cập nhật tồn kho và phân quyền xem đơn hàng.
+ */
+public class OrderService {
+
+<span class="fc" id="L26">    private static final Pattern PHONE_PATTERN = Pattern.compile(&quot;^(0|\\+84)\\d{8,10}$&quot;);</span>
+<span class="fc" id="L27">    private static final DateTimeFormatter ORDER_DATE_FMT = DateTimeFormatter.ofPattern(&quot;yyyyMMdd&quot;);</span>
+
+    private final ProductService productService;
+    private final CartService cartService;
+<span class="fc" id="L31">    private final List&lt;Order&gt; orders = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L33">    public OrderService(ProductService productService, CartService cartService) {</span>
+<span class="fc" id="L34">        this.productService = productService;</span>
+<span class="fc" id="L35">        this.cartService = cartService;</span>
+<span class="fc" id="L36">    }</span>
+
+    public Order createOrder(User customer, String customerName, String customerPhone,
+                             String shippingAddress, PaymentMethod paymentMethod, String idempotencyKey) {
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        if (customer == null) {</span>
+<span class="nc" id="L41">            throw new SecurityException(&quot;Vui lòng đăng nhập để đặt hàng.&quot;);</span>
+        }
+
+<span class="pc bpc" id="L44" title="2 of 4 branches missed.">        if (idempotencyKey != null &amp;&amp; !idempotencyKey.isBlank()) {</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">            for (Order existing : orders) {</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">                if (idempotencyKey.equals(existing.getIdempotencyKey())</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">                        &amp;&amp; customer.getId().equals(existing.getUserId())) {</span>
+<span class="fc" id="L48">                    return existing;</span>
+                }
+<span class="nc" id="L50">            }</span>
+        }
+
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        String name = customerName == null ? &quot;&quot; : customerName.trim();</span>
+<span class="pc bpc" id="L54" title="2 of 4 branches missed.">        if (name.length() &lt; 2 || name.length() &gt; 80) {</span>
+<span class="nc" id="L55">            throw new IllegalArgumentException(&quot;Họ tên người nhận phải từ 2 đến 80 ký tự.&quot;);</span>
+        }
+
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        String normalizedPhone = customerPhone == null ? &quot;&quot; : customerPhone.replaceAll(&quot;[\\s.\\-()]&quot;, &quot;&quot;);</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (!PHONE_PATTERN.matcher(normalizedPhone).matches()) {</span>
+<span class="fc" id="L60">            throw new IllegalArgumentException(&quot;Số điện thoại không hợp lệ.&quot;);</span>
+        }
+
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        String address = shippingAddress == null ? &quot;&quot; : shippingAddress.trim();</span>
+<span class="pc bpc" id="L64" title="1 of 4 branches missed.">        if (address.length() &lt; 8 || address.length() &gt; 300) {</span>
+<span class="fc" id="L65">            throw new IllegalArgumentException(&quot;Địa chỉ nhận hàng phải từ 8 đến 300 ký tự.&quot;);</span>
+        }
+
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">        if (paymentMethod == null) {</span>
+<span class="nc" id="L69">            throw new IllegalArgumentException(&quot;Phương thức thanh toán không hợp lệ.&quot;);</span>
+        }
+
+<span class="fc" id="L72">        List&lt;CartItem&gt; cartItems = cartService.getItems();</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (cartItems.isEmpty()) {</span>
+<span class="fc" id="L74">            throw new IllegalStateException(&quot;Giỏ hàng đang trống. Không thể tạo đơn hàng.&quot;);</span>
+        }
+
+<span class="fc" id="L77">        List&lt;OrderItem&gt; snapshotItems = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L78">        double total = 0;</span>
+
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        for (CartItem cartItem : cartItems) {</span>
+<span class="fc" id="L81">            Product live = productService.getByIdRequired(cartItem.getProduct().getId());</span>
+<span class="pc bpc" id="L82" title="2 of 4 branches missed.">            if (live.getStock() &lt;= 0 || cartItem.getQuantity() &gt; live.getStock()) {</span>
+<span class="nc" id="L83">                throw new IllegalStateException(&quot;Sản phẩm \&quot;&quot; + live.getName() + &quot;\&quot; không đủ tồn kho.&quot;);</span>
+            }
+<span class="fc" id="L85">            snapshotItems.add(new OrderItem(</span>
+<span class="fc" id="L86">                    live.getId(),</span>
+<span class="fc" id="L87">                    live.getName(),</span>
+<span class="fc" id="L88">                    live.getBrand(),</span>
+<span class="fc" id="L89">                    live.getPrice(),</span>
+<span class="fc" id="L90">                    cartItem.getQuantity()</span>
+            ));
+<span class="fc" id="L92">            total += live.getPrice() * cartItem.getQuantity();</span>
+<span class="fc" id="L93">        }</span>
+
+<span class="fc" id="L95">        Order order = new Order(</span>
+<span class="fc" id="L96">                generateOrderId(),</span>
+                idempotencyKey,
+<span class="fc" id="L98">                customer.getId(),</span>
+                name,
+                normalizedPhone,
+                address,
+                snapshotItems,
+                total,
+                paymentMethod,
+<span class="fc" id="L105">                LocalDateTime.now()</span>
+        );
+<span class="fc" id="L107">        orders.add(0, order);</span>
+<span class="fc" id="L108">        return order;</span>
+    }
+
+    public String generateOrderId() {
+<span class="fc" id="L112">        String prefix = &quot;ORD-&quot; + LocalDate.now().format(ORDER_DATE_FMT) + &quot;-&quot;;</span>
+<span class="fc" id="L113">        int maxSeq = 0;</span>
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        for (Order o : orders) {</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">            if (o.getId().startsWith(prefix)) {</span>
+                try {
+<span class="nc" id="L117">                    int seq = Integer.parseInt(o.getId().substring(prefix.length()));</span>
+<span class="nc bnc" id="L118" title="All 2 branches missed.">                    if (seq &gt; maxSeq) maxSeq = seq;</span>
+<span class="nc" id="L119">                } catch (NumberFormatException ignored) {</span>
+                    // Ignore malformed external id
+<span class="nc" id="L121">                }</span>
+            }
+<span class="nc" id="L123">        }</span>
+<span class="fc" id="L124">        return prefix + String.format(&quot;%03d&quot;, maxSeq + 1);</span>
+    }
+
+    public Order reportCustomerTransfer(String orderId, User actor) {
+<span class="pc bpc" id="L128" title="1 of 2 branches missed.">        if (actor == null) {</span>
+<span class="nc" id="L129">            throw new SecurityException(&quot;Vui lòng đăng nhập.&quot;);</span>
+        }
+<span class="fc" id="L131">        Order order = findOrderRequired(orderId);</span>
+<span class="pc bpc" id="L132" title="3 of 4 branches missed.">        if (!actor.getId().equals(order.getUserId()) &amp;&amp; actor.getRole() != Role.ADMIN) {</span>
+<span class="nc" id="L133">            throw new SecurityException(&quot;Bạn không có quyền cập nhật đơn hàng này.&quot;);</span>
+        }
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">        if (order.getPaymentMethod() != PaymentMethod.VIETQR) {</span>
+<span class="nc" id="L136">            throw new IllegalStateException(&quot;Đơn hàng không sử dụng thanh toán VietQR.&quot;);</span>
+        }
+<span class="pc bpc" id="L138" title="2 of 4 branches missed.">        if (order.getPaymentStatus() != PaymentStatus.PENDING || order.getOrderStatus() == OrderStatus.CANCELLED) {</span>
+<span class="nc" id="L139">            throw new IllegalStateException(&quot;Đơn hàng không ở trạng thái chờ thanh toán.&quot;);</span>
+        }
+        // Quy tắc DEMO: Khách bấm báo đã chuyển khoản KHÔNG tự đánh dấu PAID và chưa xóa giỏ hàng
+<span class="fc" id="L142">        order.setCustomerReportedTransfer(true);</span>
+<span class="fc" id="L143">        return order;</span>
+    }
+
+    public Order cancelPaymentByCustomer(String orderId, User customer) {
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">        if (customer == null) {</span>
+<span class="nc" id="L148">            throw new SecurityException(&quot;Vui lòng đăng nhập.&quot;);</span>
+        }
+<span class="fc" id="L150">        Order order = findOrderRequired(orderId);</span>
+<span class="pc bpc" id="L151" title="1 of 2 branches missed.">        if (!customer.getId().equals(order.getUserId())) {</span>
+<span class="nc" id="L152">            throw new SecurityException(&quot;Bạn không có quyền hủy đơn hàng của người khác.&quot;);</span>
+        }
+<span class="pc bpc" id="L154" title="2 of 4 branches missed.">        if (order.isStockDeducted() || order.getPaymentStatus() == PaymentStatus.PAID) {</span>
+<span class="nc" id="L155">            throw new IllegalStateException(&quot;Đơn hàng đã được xác nhận thanh toán, không thể tự hủy.&quot;);</span>
+        }
+<span class="fc" id="L157">        order.setPaymentStatus(PaymentStatus.FAILED);</span>
+<span class="fc" id="L158">        order.setOrderStatus(OrderStatus.CANCELLED);</span>
+<span class="fc" id="L159">        return order;</span>
+    }
+
+    public Order confirmPaymentDemo(String orderId, Role actorRole, String verificationNote) {
+<span class="fc" id="L163">        requireAdmin(actorRole);</span>
+<span class="pc bpc" id="L164" title="1 of 4 branches missed.">        if (verificationNote == null || verificationNote.trim().length() &lt; 5) {</span>
+<span class="fc" id="L165">            throw new IllegalArgumentException(&quot;Vui lòng nhập ghi chú đối soát tối thiểu 5 ký tự.&quot;);</span>
+        }
+<span class="fc" id="L167">        Order order = findOrderRequired(orderId);</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        if (order.getPaymentStatus() == PaymentStatus.PAID) {</span>
+<span class="fc" id="L169">            throw new IllegalStateException(&quot;Đơn hàng đã thanh toán trước đó (không trừ kho lần 2).&quot;);</span>
+        }
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">        if (order.getOrderStatus() == OrderStatus.CANCELLED) {</span>
+<span class="nc" id="L172">            throw new IllegalStateException(&quot;Đơn hàng đã hủy, không thể xác nhận thanh toán.&quot;);</span>
+        }
+
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        if (!order.isStockDeducted()) {</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">            for (OrderItem item : order.getItems()) {</span>
+<span class="fc" id="L177">                Product live = productService.getByIdRequired(item.getProductId());</span>
+<span class="pc bpc" id="L178" title="1 of 2 branches missed.">                if (live.getStock() &lt; item.getQuantity()) {</span>
+<span class="nc" id="L179">                    throw new IllegalStateException(&quot;Không đủ tồn kho cho sản phẩm: &quot; + item.getProductId());</span>
+                }
+<span class="fc" id="L181">            }</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">            for (OrderItem item : order.getItems()) {</span>
+<span class="fc" id="L183">                Product live = productService.getByIdRequired(item.getProductId());</span>
+<span class="fc" id="L184">                live.setStock(live.getStock() - item.getQuantity());</span>
+<span class="fc" id="L185">            }</span>
+<span class="fc" id="L186">            order.setStockDeducted(true);</span>
+        }
+
+<span class="pc bpc" id="L189" title="1 of 2 branches missed.">        if (!order.isCartCleared()) {</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">            for (OrderItem item : order.getItems()) {</span>
+<span class="fc" id="L191">                cartService.getItems().stream()</span>
+<span class="fc" id="L192">                        .filter(ci -&gt; ci.getProduct().getId().equalsIgnoreCase(item.getProductId()))</span>
+<span class="fc" id="L193">                        .findFirst()</span>
+<span class="fc" id="L194">                        .ifPresent(ci -&gt; {</span>
+<span class="fc" id="L195">                            int remaining = ci.getQuantity() - item.getQuantity();</span>
+<span class="fc" id="L196">                            cartService.updateQuantity(item.getProductId(), Math.max(0, remaining));</span>
+<span class="fc" id="L197">                        });</span>
+<span class="fc" id="L198">            }</span>
+<span class="fc" id="L199">            order.setCartCleared(true);</span>
+        }
+
+<span class="fc" id="L202">        order.setPaymentStatus(PaymentStatus.PAID);</span>
+<span class="fc" id="L203">        order.setPaymentVerificationNote(verificationNote.trim());</span>
+<span class="fc" id="L204">        return order;</span>
+    }
+
+    public Order updateOrderStatus(String orderId, OrderStatus nextStatus, Role actorRole) {
+<span class="fc" id="L208">        requireAdmin(actorRole);</span>
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">        if (nextStatus == null) {</span>
+<span class="nc" id="L210">            throw new IllegalArgumentException(&quot;Trạng thái đơn hàng không hợp lệ.&quot;);</span>
+        }
+<span class="pc bpc" id="L212" title="1 of 2 branches missed.">        if (nextStatus == OrderStatus.CANCELLED) {</span>
+<span class="nc" id="L213">            return cancelOrderByAdmin(orderId, actorRole, false, &quot;&quot;);</span>
+        }
+<span class="fc" id="L215">        Order order = findOrderRequired(orderId);</span>
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">        if (order.getOrderStatus() == OrderStatus.CANCELLED) {</span>
+<span class="nc" id="L217">            throw new IllegalStateException(&quot;Không thể cập nhật đơn hàng đã hủy.&quot;);</span>
+        }
+<span class="pc bpc" id="L219" title="2 of 4 branches missed.">        if (nextStatus == OrderStatus.COMPLETED &amp;&amp; order.getPaymentStatus() != PaymentStatus.PAID) {</span>
+<span class="fc" id="L220">            throw new IllegalStateException(&quot;Chưa thể hoàn thành đơn khi chưa xác nhận thanh toán.&quot;);</span>
+        }
+<span class="nc" id="L222">        order.setOrderStatus(nextStatus);</span>
+<span class="nc" id="L223">        return order;</span>
+    }
+
+    public Order cancelOrderByAdmin(String orderId, Role actorRole, boolean markRefundedDemo, String refundNote) {
+<span class="fc" id="L227">        requireAdmin(actorRole);</span>
+<span class="fc" id="L228">        Order order = findOrderRequired(orderId);</span>
+<span class="fc bfc" id="L229" title="All 2 branches covered.">        if (order.getOrderStatus() == OrderStatus.CANCELLED) {</span>
+<span class="fc" id="L230">            throw new IllegalStateException(&quot;Đơn hàng đã được hủy trước đó.&quot;);</span>
+        }
+<span class="pc bpc" id="L232" title="3 of 6 branches missed.">        if (order.getPaymentStatus() == PaymentStatus.PAID &amp;&amp; markRefundedDemo</span>
+<span class="pc bpc" id="L233" title="1 of 2 branches missed.">                &amp;&amp; (refundNote == null || refundNote.trim().length() &lt; 5)) {</span>
+<span class="nc" id="L234">            throw new IllegalArgumentException(&quot;Vui lòng nhập ghi chú hoàn tiền DEMO.&quot;);</span>
+        }
+
+<span class="pc bpc" id="L237" title="2 of 4 branches missed.">        if (order.isStockDeducted() &amp;&amp; !order.isStockRestored()) {</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">            for (OrderItem item : order.getItems()) {</span>
+<span class="fc" id="L239">                productService.findById(item.getProductId())</span>
+<span class="fc" id="L240">                        .ifPresent(p -&gt; p.setStock(p.getStock() + item.getQuantity()));</span>
+<span class="fc" id="L241">            }</span>
+<span class="fc" id="L242">            order.setStockRestored(true);</span>
+        }
+
+<span class="fc" id="L245">        order.setOrderStatus(OrderStatus.CANCELLED);</span>
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">        if (order.getPaymentStatus() == PaymentStatus.PENDING) {</span>
+<span class="nc" id="L247">            order.setPaymentStatus(PaymentStatus.FAILED);</span>
+<span class="pc bpc" id="L248" title="2 of 4 branches missed.">        } else if (order.getPaymentStatus() == PaymentStatus.PAID &amp;&amp; markRefundedDemo) {</span>
+<span class="fc" id="L249">            order.setPaymentStatus(PaymentStatus.REFUNDED);</span>
+        }
+<span class="fc" id="L251">        return order;</span>
+    }
+
+    public List&lt;Order&gt; getOrdersForUser(User actor) {
+<span class="pc bpc" id="L255" title="1 of 2 branches missed.">        if (actor == null) {</span>
+<span class="nc" id="L256">            throw new SecurityException(&quot;Vui lòng đăng nhập.&quot;);</span>
+        }
+<span class="fc" id="L258">        List&lt;Order&gt; mine = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L259" title="All 2 branches covered.">        for (Order o : orders) {</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">            if (actor.getId().equals(o.getUserId())) {</span>
+<span class="fc" id="L261">                mine.add(o);</span>
+            }
+<span class="fc" id="L263">        }</span>
+<span class="fc" id="L264">        return mine;</span>
+    }
+
+    public Order getOrderById(String orderId, User actor) {
+<span class="pc bpc" id="L268" title="1 of 2 branches missed.">        if (actor == null) {</span>
+<span class="nc" id="L269">            throw new SecurityException(&quot;Vui lòng đăng nhập.&quot;);</span>
+        }
+<span class="fc" id="L271">        Order order = findOrderRequired(orderId);</span>
+<span class="pc bpc" id="L272" title="2 of 4 branches missed.">        if (actor.getRole() != Role.ADMIN &amp;&amp; !actor.getId().equals(order.getUserId())) {</span>
+<span class="fc" id="L273">            throw new SecurityException(&quot;Bạn không có quyền xem đơn hàng của tài khoản khác.&quot;);</span>
+        }
+<span class="nc" id="L275">        return order;</span>
+    }
+
+    public List&lt;Order&gt; getAllOrders(Role actorRole) {
+<span class="fc" id="L279">        requireAdmin(actorRole);</span>
+<span class="fc" id="L280">        return new ArrayList&lt;&gt;(orders);</span>
+    }
+
+    private Order findOrderRequired(String orderId) {
+<span class="pc bpc" id="L284" title="2 of 4 branches missed.">        if (orderId == null || orderId.isBlank()) {</span>
+<span class="nc" id="L285">            throw new IllegalArgumentException(&quot;Mã đơn hàng không được để trống.&quot;);</span>
+        }
+<span class="fc" id="L287">        String key = orderId.trim().toUpperCase();</span>
+<span class="fc" id="L288">        return orders.stream()</span>
+<span class="fc" id="L289">                .filter(o -&gt; o.getId().equalsIgnoreCase(key))</span>
+<span class="fc" id="L290">                .findFirst()</span>
+<span class="pc" id="L291">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Không tìm thấy đơn hàng: &quot; + key));</span>
+    }
+
+    private void requireAdmin(Role actorRole) {
+<span class="fc bfc" id="L295" title="All 2 branches covered.">        if (actorRole != Role.ADMIN) {</span>
+<span class="fc" id="L296">            throw new SecurityException(&quot;Chỉ Admin mới có quyền quản lý đơn hàng.&quot;);</span>
+        }
+<span class="fc" id="L298">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
