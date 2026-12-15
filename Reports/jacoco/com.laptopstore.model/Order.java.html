@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Thực thể đơn hàng độc lập với giỏ hàng.
+ * Thực thể đơn hàng độc lập với giỏ hàng (hỗ trợ THANH TOÁN DEMO tự động).
  */
 public class Order {
     private final String id;
@@ -20,9 +20,11 @@ public class Order {
     private final PaymentMethod paymentMethod;
     private final LocalDateTime createdAt;
 
+    private String demoQrToken;
+    private String demoTransactionId;
+    private LocalDateTime paidAt;
     private PaymentStatus paymentStatus;
     private OrderStatus orderStatus;
-    private boolean customerReportedTransfer;
     private String paymentVerificationNote;
     private boolean stockDeducted;
     private boolean stockRestored;
@@ -30,115 +32,133 @@ public class Order {
 
     public Order(String id, String idempotencyKey, String userId, String customerName,
                  String customerPhone, String shippingAddress, List&lt;OrderItem&gt; items,
-<span class="fc" id="L33">                 double totalAmount, PaymentMethod paymentMethod, LocalDateTime createdAt) {</span>
-<span class="fc" id="L34">        this.id = id;</span>
-<span class="fc" id="L35">        this.idempotencyKey = idempotencyKey;</span>
-<span class="fc" id="L36">        this.userId = userId;</span>
-<span class="fc" id="L37">        this.customerName = customerName;</span>
-<span class="fc" id="L38">        this.customerPhone = customerPhone;</span>
-<span class="fc" id="L39">        this.shippingAddress = shippingAddress;</span>
-<span class="fc" id="L40">        this.items = new ArrayList&lt;&gt;(items);</span>
-<span class="fc" id="L41">        this.totalAmount = totalAmount;</span>
-<span class="fc" id="L42">        this.paymentMethod = paymentMethod;</span>
-<span class="fc" id="L43">        this.createdAt = createdAt;</span>
-<span class="fc" id="L44">        this.paymentStatus = PaymentStatus.PENDING;</span>
-<span class="fc" id="L45">        this.orderStatus = OrderStatus.PENDING_CONFIRMATION;</span>
-<span class="fc" id="L46">    }</span>
+                 double totalAmount, PaymentMethod paymentMethod, LocalDateTime createdAt,
+<span class="fc" id="L36">                 String demoQrToken) {</span>
+<span class="fc" id="L37">        this.id = id;</span>
+<span class="fc" id="L38">        this.idempotencyKey = idempotencyKey;</span>
+<span class="fc" id="L39">        this.userId = userId;</span>
+<span class="fc" id="L40">        this.customerName = customerName;</span>
+<span class="fc" id="L41">        this.customerPhone = customerPhone;</span>
+<span class="fc" id="L42">        this.shippingAddress = shippingAddress;</span>
+<span class="fc" id="L43">        this.items = new ArrayList&lt;&gt;(items);</span>
+<span class="fc" id="L44">        this.totalAmount = totalAmount;</span>
+<span class="fc" id="L45">        this.paymentMethod = paymentMethod;</span>
+<span class="fc" id="L46">        this.createdAt = createdAt;</span>
+<span class="fc" id="L47">        this.demoQrToken = demoQrToken;</span>
+<span class="fc" id="L48">        this.paymentStatus = PaymentStatus.PENDING;</span>
+<span class="fc" id="L49">        this.orderStatus = OrderStatus.PENDING_CONFIRMATION;</span>
+<span class="fc" id="L50">    }</span>
 
     public String getId() {
-<span class="fc" id="L49">        return id;</span>
+<span class="fc" id="L53">        return id;</span>
     }
 
     public String getIdempotencyKey() {
-<span class="fc" id="L53">        return idempotencyKey;</span>
+<span class="fc" id="L57">        return idempotencyKey;</span>
     }
 
     public String getUserId() {
-<span class="fc" id="L57">        return userId;</span>
+<span class="fc" id="L61">        return userId;</span>
     }
 
     public String getCustomerName() {
-<span class="nc" id="L61">        return customerName;</span>
+<span class="nc" id="L65">        return customerName;</span>
     }
 
     public String getCustomerPhone() {
-<span class="nc" id="L65">        return customerPhone;</span>
+<span class="nc" id="L69">        return customerPhone;</span>
     }
 
     public String getShippingAddress() {
-<span class="nc" id="L69">        return shippingAddress;</span>
+<span class="nc" id="L73">        return shippingAddress;</span>
     }
 
     public List&lt;OrderItem&gt; getItems() {
-<span class="fc" id="L73">        return Collections.unmodifiableList(items);</span>
+<span class="fc" id="L77">        return Collections.unmodifiableList(items);</span>
     }
 
     public double getTotalAmount() {
-<span class="nc" id="L77">        return totalAmount;</span>
+<span class="fc" id="L81">        return totalAmount;</span>
     }
 
     public PaymentMethod getPaymentMethod() {
-<span class="fc" id="L81">        return paymentMethod;</span>
+<span class="nc" id="L85">        return paymentMethod;</span>
     }
 
     public LocalDateTime getCreatedAt() {
-<span class="nc" id="L85">        return createdAt;</span>
+<span class="nc" id="L89">        return createdAt;</span>
     }
 
+    public String getDemoQrToken() {
+<span class="fc" id="L93">        return demoQrToken;</span>
+    }
+
+    public void setDemoQrToken(String demoQrToken) {
+<span class="fc" id="L97">        this.demoQrToken = demoQrToken;</span>
+<span class="fc" id="L98">    }</span>
+
+    public String getDemoTransactionId() {
+<span class="fc" id="L101">        return demoTransactionId;</span>
+    }
+
+    public void setDemoTransactionId(String demoTransactionId) {
+<span class="fc" id="L105">        this.demoTransactionId = demoTransactionId;</span>
+<span class="fc" id="L106">    }</span>
+
+    public LocalDateTime getPaidAt() {
+<span class="fc" id="L109">        return paidAt;</span>
+    }
+
+    public void setPaidAt(LocalDateTime paidAt) {
+<span class="fc" id="L113">        this.paidAt = paidAt;</span>
+<span class="fc" id="L114">    }</span>
+
     public PaymentStatus getPaymentStatus() {
-<span class="fc" id="L89">        return paymentStatus;</span>
+<span class="fc" id="L117">        return paymentStatus;</span>
     }
 
     public void setPaymentStatus(PaymentStatus paymentStatus) {
-<span class="fc" id="L93">        this.paymentStatus = paymentStatus;</span>
-<span class="fc" id="L94">    }</span>
+<span class="fc" id="L121">        this.paymentStatus = paymentStatus;</span>
+<span class="fc" id="L122">    }</span>
 
     public OrderStatus getOrderStatus() {
-<span class="fc" id="L97">        return orderStatus;</span>
+<span class="fc" id="L125">        return orderStatus;</span>
     }
 
     public void setOrderStatus(OrderStatus orderStatus) {
-<span class="fc" id="L101">        this.orderStatus = orderStatus;</span>
-<span class="fc" id="L102">    }</span>
-
-    public boolean isCustomerReportedTransfer() {
-<span class="fc" id="L105">        return customerReportedTransfer;</span>
-    }
-
-    public void setCustomerReportedTransfer(boolean customerReportedTransfer) {
-<span class="fc" id="L109">        this.customerReportedTransfer = customerReportedTransfer;</span>
-<span class="fc" id="L110">    }</span>
+<span class="fc" id="L129">        this.orderStatus = orderStatus;</span>
+<span class="fc" id="L130">    }</span>
 
     public String getPaymentVerificationNote() {
-<span class="nc" id="L113">        return paymentVerificationNote;</span>
+<span class="nc" id="L133">        return paymentVerificationNote;</span>
     }
 
     public void setPaymentVerificationNote(String paymentVerificationNote) {
-<span class="fc" id="L117">        this.paymentVerificationNote = paymentVerificationNote;</span>
-<span class="fc" id="L118">    }</span>
+<span class="fc" id="L137">        this.paymentVerificationNote = paymentVerificationNote;</span>
+<span class="fc" id="L138">    }</span>
 
     public boolean isStockDeducted() {
-<span class="fc" id="L121">        return stockDeducted;</span>
+<span class="fc" id="L141">        return stockDeducted;</span>
     }
 
     public void setStockDeducted(boolean stockDeducted) {
-<span class="fc" id="L125">        this.stockDeducted = stockDeducted;</span>
-<span class="fc" id="L126">    }</span>
+<span class="fc" id="L145">        this.stockDeducted = stockDeducted;</span>
+<span class="fc" id="L146">    }</span>
 
     public boolean isStockRestored() {
-<span class="fc" id="L129">        return stockRestored;</span>
+<span class="fc" id="L149">        return stockRestored;</span>
     }
 
     public void setStockRestored(boolean stockRestored) {
-<span class="fc" id="L133">        this.stockRestored = stockRestored;</span>
-<span class="fc" id="L134">    }</span>
+<span class="fc" id="L153">        this.stockRestored = stockRestored;</span>
+<span class="fc" id="L154">    }</span>
 
     public boolean isCartCleared() {
-<span class="fc" id="L137">        return cartCleared;</span>
+<span class="fc" id="L157">        return cartCleared;</span>
     }
 
     public void setCartCleared(boolean cartCleared) {
-<span class="fc" id="L141">        this.cartCleared = cartCleared;</span>
-<span class="fc" id="L142">    }</span>
+<span class="fc" id="L161">        this.cartCleared = cartCleared;</span>
+<span class="fc" id="L162">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

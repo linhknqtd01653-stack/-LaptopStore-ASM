@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Thực thể đơn hàng độc lập với giỏ hàng.
+ * Thực thể đơn hàng độc lập với giỏ hàng (hỗ trợ THANH TOÁN DEMO tự động).
  */
 public class Order {
     private final String id;
@@ -20,9 +20,11 @@ public class Order {
     private final PaymentMethod paymentMethod;
     private final LocalDateTime createdAt;
 
+    private String demoQrToken;
+    private String demoTransactionId;
+    private LocalDateTime paidAt;
     private PaymentStatus paymentStatus;
     private OrderStatus orderStatus;
-    private boolean customerReportedTransfer;
     private String paymentVerificationNote;
     private boolean stockDeducted;
     private boolean stockRestored;
@@ -30,7 +32,8 @@ public class Order {
 
     public Order(String id, String idempotencyKey, String userId, String customerName,
                  String customerPhone, String shippingAddress, List<OrderItem> items,
-                 double totalAmount, PaymentMethod paymentMethod, LocalDateTime createdAt) {
+                 double totalAmount, PaymentMethod paymentMethod, LocalDateTime createdAt,
+                 String demoQrToken) {
         this.id = id;
         this.idempotencyKey = idempotencyKey;
         this.userId = userId;
@@ -41,6 +44,7 @@ public class Order {
         this.totalAmount = totalAmount;
         this.paymentMethod = paymentMethod;
         this.createdAt = createdAt;
+        this.demoQrToken = demoQrToken;
         this.paymentStatus = PaymentStatus.PENDING;
         this.orderStatus = OrderStatus.PENDING_CONFIRMATION;
     }
@@ -85,6 +89,30 @@ public class Order {
         return createdAt;
     }
 
+    public String getDemoQrToken() {
+        return demoQrToken;
+    }
+
+    public void setDemoQrToken(String demoQrToken) {
+        this.demoQrToken = demoQrToken;
+    }
+
+    public String getDemoTransactionId() {
+        return demoTransactionId;
+    }
+
+    public void setDemoTransactionId(String demoTransactionId) {
+        this.demoTransactionId = demoTransactionId;
+    }
+
+    public LocalDateTime getPaidAt() {
+        return paidAt;
+    }
+
+    public void setPaidAt(LocalDateTime paidAt) {
+        this.paidAt = paidAt;
+    }
+
     public PaymentStatus getPaymentStatus() {
         return paymentStatus;
     }
@@ -99,14 +127,6 @@ public class Order {
 
     public void setOrderStatus(OrderStatus orderStatus) {
         this.orderStatus = orderStatus;
-    }
-
-    public boolean isCustomerReportedTransfer() {
-        return customerReportedTransfer;
-    }
-
-    public void setCustomerReportedTransfer(boolean customerReportedTransfer) {
-        this.customerReportedTransfer = customerReportedTransfer;
     }
 
     public String getPaymentVerificationNote() {

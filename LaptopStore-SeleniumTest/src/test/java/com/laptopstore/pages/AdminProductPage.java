@@ -201,17 +201,22 @@ public class AdminProductPage extends BasePage {
         return waitForVisible(By.cssSelector("#admin-orders-tbody tr[data-order-id='" + orderId + "']")).getText();
     }
 
+    public String getOrderPaidStatText() {
+        return getText(waitForVisible(By.id("order-stat-paid")));
+    }
+
+    public String getOrderRevenueStatText() {
+        return getText(waitForVisible(By.id("order-stat-revenue")));
+    }
+
+    public boolean hasManualPaymentConfirmButtonInModal() {
+        return !driver.findElements(By.id("btn-confirm-payment-demo")).isEmpty();
+    }
+
     public void openOrderDetail(String orderId) {
         click(By.cssSelector("#admin-orders-tbody tr[data-order-id='" + orderId + "'] .btn-view-order"));
         waitForVisible(By.id("admin-order-modal"));
         waitForVisible(By.id("admin-order-modal-body"));
-    }
-
-    public void confirmPaymentDemo(String verificationNote) {
-        WebElement noteInput = waitForVisible(By.id("modal-payment-note"));
-        type(noteInput, verificationNote);
-        click(By.id("btn-confirm-payment-demo"));
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id("btn-confirm-payment-demo")));
     }
 
     public void updateOrderStatus(String statusValue, String note) {

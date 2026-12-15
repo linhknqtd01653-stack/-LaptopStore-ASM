@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("Unit Test - OrderService (Thanh toán DEMO, Tồn kho & Phân quyền đơn hàng)")
+@DisplayName("Unit Test - OrderService (Thanh toán DEMO tự động, QR động & Doanh thu)")
 class OrderServiceTest {
 
     private ProductService productService;
@@ -22,23 +22,25 @@ class OrderServiceTest {
     private OrderService orderService;
     private User customer;
     private User otherCustomer;
+    private User adminUser;
 
     @BeforeEach
     void setUp() {
         productService = new ProductService();
         cartService = new CartService(productService);
         orderService = new OrderService(productService, cartService);
+        adminUser = new User("USR001", "Quản trị viên", "admin@laptopstore.vn", "admin", "Admin@123", Role.ADMIN);
         customer = new User("USR002", "Nguyễn Văn An", "user01@laptopstore.vn", "user01", "User@1234", Role.USER);
         otherCustomer = new User("USR003", "Trần Thị Bình", "user02@laptopstore.vn", "user02", "User@1234", Role.USER);
     }
 
     @Test
     @Tag("smoke")
-    @DisplayName("Tạo đơn hàng hợp lệ giữ nguyên giỏ hàng và chưa trừ kho khi chờ thanh toán")
-    void createOrderShouldPreserveCartAndStockUntilPaymentConfirmed() {
+    @DisplayName("Tạo đơn hàng sinh mã QR DEMO riêng, giữ nguyên giỏ và chưa trừ kho khi chưa xác nhận")
+    void createOrderShouldGenerateUniqueQrTokenAndPreserveCartBeforePaid() {
         cartService.addToCart("LP003", 2); // LP003 stock = 3
 
-        Order order = orderService.createOrder(
+        Order first = orderService.createOrder(
                 customer,
                 "Nguyễn Văn An",
                 "0912345678",
@@ -46,12 +48,22 @@ class OrderServiceTest {
                 PaymentMethod.VIETQR,
                 "IDEMP-001"
         );
+        Order second = orderService.createOrder(
+                customer,
+                "Nguyễn Văn An",
+                "0912345678",
+                "Số 1 Trịnh Văn Bô, Nam Từ Liêm, Hà Nội",
+                PaymentMethod.VIETQR,
+                "IDEMP-002"
+        );
 
         assertAll(
-                () -> assertTrue(order.getId().matches("ORD-\\d{8}-001")),
-                () -> assertEquals(PaymentStatus.PENDING, order.getPaymentStatus()),
-                () -> assertEquals(OrderStatus.PENDING_CONFIRMATION, order.getOrderStatus()),
-                () -> assertFalse(order.isStockDeducted()),
+                () -> assertTrue(first.getId().matches("ORD-\\d{8}-001")),
+                () -> assertTrue(second.getId().matches("ORD-\\d{8}-002")),
+                () -> assertNotEquals(first.getDemoQrToken(), second.getDemoQrToken()),
+                () -> assertEquals(PaymentStatus.PENDING, first.getPaymentStatus()),
+                () -> assertEquals(OrderStatus.PENDING_CONFIRMATION, first.getOrderStatus()),
+                () -> assertFalse(first.isStockDeducted()),
                 () -> assertEquals(2, cartService.getTotalQuantity()),
                 () -> assertEquals(3, productService.getByIdRequired("LP003").getStock())
         );
@@ -90,20 +102,17 @@ class OrderServiceTest {
     }
 
     @Test
-    @DisplayName("Khách bấm Tôi đã chuyển khoản không tự đánh dấu PAID và vẫn giữ giỏ hàng")
-    void customerReportTransferShouldNotMarkPaid() {
+    @DisplayName("Tạo lại mã QR DEMO sinh token mới khác token cũ")
+    void regenerateDemoQrShouldProduceNewToken() {
         cartService.addToCart("LP003", 1);
         Order order = orderService.createOrder(customer, "Nguyễn Văn An", "0912345678",
-                "123 Cầu Giấy, Hà Nội", PaymentMethod.VIETQR, "K-QR");
+                "123 Cầu Giấy, Hà Nội", PaymentMethod.VIETQR, "K-REGEN");
+        String oldToken = order.getDemoQrToken();
 
-        orderService.reportCustomerTransfer(order.getId(), customer);
+        orderService.regenerateDemoQr(order.getId(), customer);
 
-        assertAll(
-                () -> assertTrue(order.isCustomerReportedTransfer()),
-                () -> assertEquals(PaymentStatus.PENDING, order.getPaymentStatus()),
-                () -> assertEquals(1, cartService.getTotalQuantity()),
-                () -> assertEquals(3, productService.getByIdRequired("LP003").getStock())
-        );
+        assertNotNull(order.getDemoQrToken());
+        assertNotEquals(oldToken, order.getDemoQrToken());
     }
 
     @Test
@@ -125,58 +134,78 @@ class OrderServiceTest {
 
     @Test
     @Tag("smoke")
-    @DisplayName("Admin xác nhận thanh toán DEMO trừ tồn kho 1 lần và chỉ xóa sản phẩm đã mua khỏi giỏ")
-    void adminConfirmPaymentDemoShouldDeductStockAndRemoveOnlyPurchasedItems() {
+    @DisplayName("Người mua bấm Đã thanh toán chuyển PAID_DEMO, PROCESSING, trừ kho 1 lần & xóa đúng SP đã mua")
+    void buyerConfirmPaymentDemoShouldAutoPayDeductStockAndClearPurchasedItems() {
         cartService.addToCart("LP003", 2); // LP003 stock = 3
         Order order = orderService.createOrder(customer, "Nguyễn Văn An", "0912345678",
                 "123 Cầu Giấy, Hà Nội", PaymentMethod.VIETQR, "K-PAY");
-        // Giả lập khách thêm 1 món mới LP005 sau khi tạo đơn LP003
+        // Thêm món khác LP005 sau khi tạo đơn LP003
         cartService.addToCart("LP005", 1);
 
-        orderService.confirmPaymentDemo(order.getId(), Role.ADMIN, "VCB FT261215999");
+        orderService.confirmPaymentByBuyerDemo(order.getId(), customer);
 
         assertAll(
-                () -> assertEquals(PaymentStatus.PAID, order.getPaymentStatus()),
+                () -> assertEquals(PaymentStatus.PAID_DEMO, order.getPaymentStatus()),
+                () -> assertEquals(OrderStatus.PROCESSING, order.getOrderStatus()),
+                () -> assertNotNull(order.getPaidAt()),
+                () -> assertTrue(order.getDemoTransactionId().startsWith("TXN-DEMO-")),
                 () -> assertTrue(order.isStockDeducted()),
                 () -> assertEquals(1, productService.getByIdRequired("LP003").getStock()),
                 () -> assertEquals(1, cartService.getItems().size()),
                 () -> assertEquals("LP005", cartService.getItems().get(0).getProduct().getId())
         );
 
-        // Không cho xác nhận lại để trừ kho lần 2
+        // Chặn xác nhận lại để không trừ kho lần 2
         assertThrows(IllegalStateException.class,
-                () -> orderService.confirmPaymentDemo(order.getId(), Role.ADMIN, "VCB REPEAT"));
+                () -> orderService.confirmPaymentByBuyerDemo(order.getId(), customer));
     }
 
     @Test
-    @DisplayName("Chặn User thường hoặc ghi chú ngắn xác nhận thanh toán")
-    void confirmPaymentShouldRejectNonAdminAndShortNote() {
+    @DisplayName("Admin cũng có thể tự mua hàng và xác nhận Đã thanh toán DEMO")
+    void adminCanAlsoPurchaseAndConfirmDemoPayment() {
+        cartService.addToCart("LP001", 1); // stock = 5
+        Order order = orderService.createOrder(adminUser, "Quản trị viên", "0988888888",
+                "FPT Polytechnic Hà Nội", PaymentMethod.VIETQR, "K-ADMIN-BUY");
+
+        orderService.confirmPaymentByBuyerDemo(order.getId(), adminUser);
+
+        assertAll(
+                () -> assertEquals(PaymentStatus.PAID_DEMO, order.getPaymentStatus()),
+                () -> assertEquals(OrderStatus.PROCESSING, order.getOrderStatus()),
+                () -> assertEquals(4, productService.getByIdRequired("LP001").getStock()),
+                () -> assertEquals(0, cartService.getTotalQuantity())
+        );
+    }
+
+    @Test
+    @DisplayName("Chặn người dùng khác xác nhận thanh toán hộ đơn không phải của mình")
+    void confirmPaymentShouldRejectNonOwnerCustomer() {
         cartService.addToCart("LP003", 1);
         Order order = orderService.createOrder(customer, "Nguyễn Văn An", "0912345678",
-                "123 Cầu Giấy, Hà Nội", PaymentMethod.VIETQR, "K-AUTH");
+                "123 Cầu Giấy, Hà Nội", PaymentMethod.VIETQR, "K-OWNER");
 
         assertThrows(SecurityException.class,
-                () -> orderService.confirmPaymentDemo(order.getId(), Role.USER, "VCB 12345"));
-        assertThrows(IllegalArgumentException.class,
-                () -> orderService.confirmPaymentDemo(order.getId(), Role.ADMIN, "OK"));
+                () -> orderService.confirmPaymentByBuyerDemo(order.getId(), otherCustomer));
     }
 
     @Test
-    @DisplayName("Hủy đơn hàng đã thanh toán sẽ hoàn lại tồn kho đúng 1 lần")
-    void cancelPaidOrderShouldRestoreStockOnce() {
-        cartService.addToCart("LP003", 2);
+    @DisplayName("Hủy đơn hàng PAID_DEMO hoàn tồn kho đúng 1 lần và loại khỏi thống kê doanh thu")
+    void cancelPaidDemoOrderShouldRestoreStockOnceAndExcludeFromRevenue() {
+        cartService.addToCart("LP003", 2); // 35.490.000 x 2 = 70.980.000
         Order order = orderService.createOrder(customer, "Nguyễn Văn An", "0912345678",
                 "123 Cầu Giấy, Hà Nội", PaymentMethod.VIETQR, "K-RESTORE");
-        orderService.confirmPaymentDemo(order.getId(), Role.ADMIN, "VCB FT999");
+        orderService.confirmPaymentByBuyerDemo(order.getId(), customer);
         assertEquals(1, productService.getByIdRequired("LP003").getStock());
+        assertEquals(70980000.0, orderService.calculateValidDemoRevenue(Role.ADMIN));
 
-        orderService.cancelOrderByAdmin(order.getId(), Role.ADMIN, true, "Hoàn tiền DEMO qua VCB");
+        orderService.cancelOrderByAdmin(order.getId(), Role.ADMIN, true, "Hoàn tiền DEMO cho khách");
 
         assertAll(
                 () -> assertEquals(OrderStatus.CANCELLED, order.getOrderStatus()),
                 () -> assertEquals(PaymentStatus.REFUNDED, order.getPaymentStatus()),
                 () -> assertTrue(order.isStockRestored()),
-                () -> assertEquals(3, productService.getByIdRequired("LP003").getStock())
+                () -> assertEquals(3, productService.getByIdRequired("LP003").getStock()),
+                () -> assertEquals(0.0, orderService.calculateValidDemoRevenue(Role.ADMIN))
         );
 
         assertThrows(IllegalStateException.class,
@@ -184,7 +213,7 @@ class OrderServiceTest {
     }
 
     @Test
-    @DisplayName("Chặn hoàn thành đơn hàng khi chưa xác nhận thanh toán")
+    @DisplayName("Chặn hoàn thành đơn hàng khi chưa hoàn tất thanh toán DEMO")
     void cannotCompleteUnpaidOrder() {
         cartService.addToCart("LP003", 1);
         Order order = orderService.createOrder(customer, "Nguyễn Văn An", "0912345678",

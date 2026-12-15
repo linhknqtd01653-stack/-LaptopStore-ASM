@@ -102,8 +102,8 @@
         .map((o) => {
           const itemSummary = o.items.map((it) => `${it.name} (x${it.quantity})`).join(", ");
           const qrLink =
-            o.paymentMethod === "VIETQR" && o.paymentStatus === "PENDING" && o.orderStatus !== "CANCELLED"
-              ? `<a href="checkout.html?orderId=${encodeURIComponent(o.id)}" class="btn btn-primary btn-sm">Thanh toán QR</a>`
+            o.paymentStatus === "PENDING" && o.orderStatus !== "CANCELLED"
+              ? `<a href="checkout.html?orderId=${encodeURIComponent(o.id)}" class="btn btn-primary btn-sm">Thanh toán DEMO</a>`
               : "";
           return `
             <tr data-order-id="${LaptopStoreUI.escapeHtml(o.id)}">
@@ -147,8 +147,9 @@
               <strong>${LaptopStoreUI.escapeHtml(o.shippingAddress)}</strong>
             </div>
             <div class="order-meta-box">
-              <div style="color: var(--text-muted); font-size: 12px;">Phương thức thanh toán</div>
-              <strong>${LaptopStoreUI.escapeHtml(LaptopStoreOrders.PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod)}</strong>
+              <div style="color: var(--text-muted); font-size: 12px;">Phương thức &amp; Mã GD DEMO</div>
+              <strong>${LaptopStoreUI.escapeHtml(LaptopStoreOrders.PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod)}</strong><br />
+              <small>${o.demoTransactionId ? "Mã GD: " + LaptopStoreUI.escapeHtml(o.demoTransactionId) : "Chưa phát sinh giao dịch"}</small>
             </div>
             <div class="order-meta-box">
               <div style="color: var(--text-muted); font-size: 12px;">Tổng tiền</div>
@@ -202,9 +203,9 @@
               .join("")}
           </ul>
           <div class="modal-actions">
-            <a href="order-success.html?id=${encodeURIComponent(o.id)}" class="btn btn-outline btn-sm">Mở trang xác nhận</a>
-            ${o.paymentMethod === "VIETQR" && o.paymentStatus === "PENDING" && o.orderStatus !== "CANCELLED"
-              ? `<a href="checkout.html?orderId=${encodeURIComponent(o.id)}" class="btn btn-primary btn-sm">Xem thông tin chuyển khoản QR</a>`
+            <a href="order-success.html?id=${encodeURIComponent(o.id)}" class="btn btn-outline btn-sm">Mở trang chi tiết đơn</a>
+            ${o.paymentStatus === "PENDING" && o.orderStatus !== "CANCELLED"
+              ? `<a href="checkout.html?orderId=${encodeURIComponent(o.id)}" class="btn btn-primary btn-sm">Thanh toán DEMO ngay</a>`
               : ""}
           </div>
         `;

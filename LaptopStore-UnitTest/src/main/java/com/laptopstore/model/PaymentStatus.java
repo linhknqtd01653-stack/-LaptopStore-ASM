@@ -5,7 +5,7 @@ package com.laptopstore.model;
  */
 public enum PaymentStatus {
     PENDING,
-    PAID,
+    PAID_DEMO,
     FAILED,
     REFUNDED
 }

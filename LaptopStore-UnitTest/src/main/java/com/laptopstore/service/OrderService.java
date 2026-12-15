@@ -16,10 +16,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Dịch vụ xử lý đặt hàng, xác nhận thanh toán (DEMO), cập nhật tồn kho và phân quyền xem đơn hàng.
+ * Dịch vụ xử lý đặt hàng, QR DEMO động, tự động xác nhận PAID_DEMO, cập nhật tồn kho và thống kê doanh thu.
  */
 public class OrderService {
 
@@ -102,7 +103,8 @@ public class OrderService {
                 snapshotItems,
                 total,
                 paymentMethod,
-                LocalDateTime.now()
+                LocalDateTime.now(),
+                generateUniqueQrToken()
         );
         orders.add(0, order);
         return order;
@@ -124,49 +126,54 @@ public class OrderService {
         return prefix + String.format("%03d", maxSeq + 1);
     }
 
-    public Order reportCustomerTransfer(String orderId, User actor) {
+    private String generateUniqueQrToken() {
+        return "QR-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
+    }
+
+    private String generateUniqueDemoTransactionId() {
+        String prefix = "TXN-DEMO-" + LocalDate.now().format(ORDER_DATE_FMT) + "-";
+        String candidate;
+        boolean collision;
+        do {
+            candidate = prefix + UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
+            String check = candidate;
+            collision = orders.stream().anyMatch(o -> check.equals(o.getDemoTransactionId()));
+        } while (collision);
+        return candidate;
+    }
+
+    public Order regenerateDemoQr(String orderId, User actor) {
         if (actor == null) {
             throw new SecurityException("Vui lòng đăng nhập.");
         }
         Order order = findOrderRequired(orderId);
         if (!actor.getId().equals(order.getUserId()) && actor.getRole() != Role.ADMIN) {
-            throw new SecurityException("Bạn không có quyền cập nhật đơn hàng này.");
+            throw new SecurityException("Bạn không có quyền thao tác đơn hàng này.");
         }
-        if (order.getPaymentMethod() != PaymentMethod.VIETQR) {
-            throw new IllegalStateException("Đơn hàng không sử dụng thanh toán VietQR.");
+        if (order.getPaymentStatus() == PaymentStatus.PAID_DEMO || order.getOrderStatus() == OrderStatus.CANCELLED) {
+            throw new IllegalStateException("Đơn hàng không còn ở trạng thái chờ thanh toán.");
         }
-        if (order.getPaymentStatus() != PaymentStatus.PENDING || order.getOrderStatus() == OrderStatus.CANCELLED) {
-            throw new IllegalStateException("Đơn hàng không ở trạng thái chờ thanh toán.");
+        String nextToken = generateUniqueQrToken();
+        if (nextToken.equals(order.getDemoQrToken())) {
+            nextToken = nextToken + "R";
         }
-        // Quy tắc DEMO: Khách bấm báo đã chuyển khoản KHÔNG tự đánh dấu PAID và chưa xóa giỏ hàng
-        order.setCustomerReportedTransfer(true);
+        order.setDemoQrToken(nextToken);
         return order;
     }
 
-    public Order cancelPaymentByCustomer(String orderId, User customer) {
-        if (customer == null) {
+    public Order confirmPaymentByBuyerDemo(String orderId, User buyer) {
+        if (buyer == null) {
             throw new SecurityException("Vui lòng đăng nhập.");
         }
         Order order = findOrderRequired(orderId);
-        if (!customer.getId().equals(order.getUserId())) {
-            throw new SecurityException("Bạn không có quyền hủy đơn hàng của người khác.");
+        if (!buyer.getId().equals(order.getUserId()) && buyer.getRole() != Role.ADMIN) {
+            throw new SecurityException("Bạn không có quyền xác nhận thanh toán cho đơn hàng của người khác.");
         }
-        if (order.isStockDeducted() || order.getPaymentStatus() == PaymentStatus.PAID) {
-            throw new IllegalStateException("Đơn hàng đã được xác nhận thanh toán, không thể tự hủy.");
+        if (order.getPaymentStatus() == PaymentStatus.PAID_DEMO) {
+            throw new IllegalStateException("Đơn hàng đã thanh toán DEMO trước đó (không trừ kho lần 2).");
         }
-        order.setPaymentStatus(PaymentStatus.FAILED);
-        order.setOrderStatus(OrderStatus.CANCELLED);
-        return order;
-    }
-
-    public Order confirmPaymentDemo(String orderId, Role actorRole, String verificationNote) {
-        requireAdmin(actorRole);
-        if (verificationNote == null || verificationNote.trim().length() < 5) {
-            throw new IllegalArgumentException("Vui lòng nhập ghi chú đối soát tối thiểu 5 ký tự.");
-        }
-        Order order = findOrderRequired(orderId);
-        if (order.getPaymentStatus() == PaymentStatus.PAID) {
-            throw new IllegalStateException("Đơn hàng đã thanh toán trước đó (không trừ kho lần 2).");
+        if (order.getPaymentStatus() == PaymentStatus.REFUNDED) {
+            throw new IllegalStateException("Đơn hàng đã hoàn tiền, không thể thanh toán lại.");
         }
         if (order.getOrderStatus() == OrderStatus.CANCELLED) {
             throw new IllegalStateException("Đơn hàng đã hủy, không thể xác nhận thanh toán.");
@@ -199,8 +206,28 @@ public class OrderService {
             order.setCartCleared(true);
         }
 
-        order.setPaymentStatus(PaymentStatus.PAID);
-        order.setPaymentVerificationNote(verificationNote.trim());
+        String txnId = generateUniqueDemoTransactionId();
+        order.setPaymentStatus(PaymentStatus.PAID_DEMO);
+        order.setOrderStatus(OrderStatus.PROCESSING);
+        order.setDemoTransactionId(txnId);
+        order.setPaidAt(LocalDateTime.now());
+        order.setPaymentVerificationNote("Người mua xác nhận THANH TOÁN DEMO (" + txnId + ")");
+        return order;
+    }
+
+    public Order cancelPaymentByCustomer(String orderId, User customer) {
+        if (customer == null) {
+            throw new SecurityException("Vui lòng đăng nhập.");
+        }
+        Order order = findOrderRequired(orderId);
+        if (!customer.getId().equals(order.getUserId()) && customer.getRole() != Role.ADMIN) {
+            throw new SecurityException("Bạn không có quyền hủy đơn hàng của người khác.");
+        }
+        if (order.isStockDeducted() || order.getPaymentStatus() == PaymentStatus.PAID_DEMO) {
+            throw new IllegalStateException("Đơn hàng đã thanh toán DEMO, không thể tự hủy tại bước thanh toán.");
+        }
+        order.setPaymentStatus(PaymentStatus.FAILED);
+        order.setOrderStatus(OrderStatus.CANCELLED);
         return order;
     }
 
@@ -216,8 +243,8 @@ public class OrderService {
         if (order.getOrderStatus() == OrderStatus.CANCELLED) {
             throw new IllegalStateException("Không thể cập nhật đơn hàng đã hủy.");
         }
-        if (nextStatus == OrderStatus.COMPLETED && order.getPaymentStatus() != PaymentStatus.PAID) {
-            throw new IllegalStateException("Chưa thể hoàn thành đơn khi chưa xác nhận thanh toán.");
+        if (nextStatus == OrderStatus.COMPLETED && order.getPaymentStatus() != PaymentStatus.PAID_DEMO) {
+            throw new IllegalStateException("Chưa thể hoàn thành đơn khi chưa hoàn tất thanh toán DEMO.");
         }
         order.setOrderStatus(nextStatus);
         return order;
@@ -229,7 +256,7 @@ public class OrderService {
         if (order.getOrderStatus() == OrderStatus.CANCELLED) {
             throw new IllegalStateException("Đơn hàng đã được hủy trước đó.");
         }
-        if (order.getPaymentStatus() == PaymentStatus.PAID && markRefundedDemo
+        if (order.getPaymentStatus() == PaymentStatus.PAID_DEMO && markRefundedDemo
                 && (refundNote == null || refundNote.trim().length() < 5)) {
             throw new IllegalArgumentException("Vui lòng nhập ghi chú hoàn tiền DEMO.");
         }
@@ -245,10 +272,19 @@ public class OrderService {
         order.setOrderStatus(OrderStatus.CANCELLED);
         if (order.getPaymentStatus() == PaymentStatus.PENDING) {
             order.setPaymentStatus(PaymentStatus.FAILED);
-        } else if (order.getPaymentStatus() == PaymentStatus.PAID && markRefundedDemo) {
+        } else if (order.getPaymentStatus() == PaymentStatus.PAID_DEMO && markRefundedDemo) {
             order.setPaymentStatus(PaymentStatus.REFUNDED);
         }
         return order;
+    }
+
+    public double calculateValidDemoRevenue(Role actorRole) {
+        requireAdmin(actorRole);
+        return orders.stream()
+                .filter(o -> o.getPaymentStatus() == PaymentStatus.PAID_DEMO
+                        && o.getOrderStatus() != OrderStatus.CANCELLED)
+                .mapToDouble(Order::getTotalAmount)
+                .sum();
     }
 
     public List<Order> getOrdersForUser(User actor) {

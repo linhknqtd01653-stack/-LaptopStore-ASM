@@ -8,9 +8,9 @@ LaptopStore-UnitTest,com.laptopstore.model,Product,36,90,4,0,8,34,6,17,4,17
 LaptopStore-UnitTest,com.laptopstore.model,OrderStatus,0,33,0,0,0,6,0,1,0,1
 LaptopStore-UnitTest,com.laptopstore.model,Role,0,15,0,0,0,3,0,1,0,1
 LaptopStore-UnitTest,com.laptopstore.model,CartItem,0,27,0,0,0,9,0,5,0,5
-LaptopStore-UnitTest,com.laptopstore.model,Order,18,104,0,0,6,39,6,19,6,19
+LaptopStore-UnitTest,com.laptopstore.model,Order,18,121,0,0,6,46,6,23,6,23
 LaptopStore-UnitTest,com.laptopstore.model,PaymentMethod,0,15,0,0,0,3,0,1,0,1
-LaptopStore-UnitTest,com.laptopstore.service,OrderService,158,632,55,79,31,139,53,33,1,18
+LaptopStore-UnitTest,com.laptopstore.service,OrderService,151,745,58,88,28,164,57,40,1,23
 LaptopStore-UnitTest,com.laptopstore.service,UserService,11,127,6,10,2,26,6,13,0,11
 LaptopStore-UnitTest,com.laptopstore.service,CartService,26,196,6,22,6,47,7,18,1,10
 LaptopStore-UnitTest,com.laptopstore.service,ProductService,51,394,27,25,7,75,25,18,1,16

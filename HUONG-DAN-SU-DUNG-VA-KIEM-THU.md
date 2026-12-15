@@ -55,11 +55,11 @@ Sau đó mở trình duyệt (Google Chrome / Edge) truy cập:
    - Bấm **Xóa** để xóa từng món, **Xóa toàn bộ giỏ** hoặc **Tiến hành thanh toán** (chuyển sang `checkout.html`).
 
 ### 2.3b. Quy trình Thanh toán DEMO & Theo dõi Đơn hàng (`checkout.html`, `orders.html`, `order-success.html`)
-1. Tại `checkout.html` (yêu cầu đăng nhập), nhập **Họ tên**, **SĐT Việt Nam**, **Địa chỉ nhận hàng** và chọn **VietQR (DEMO)** hoặc **COD (DEMO)** → nhấn **Xác nhận đặt hàng**.
-2. Hệ thống tạo mã đơn `ORD-YYYYMMDD-XXX` ở trạng thái **Chờ thanh toán / Chờ xác nhận** và **vẫn giữ nguyên giỏ hàng & tồn kho** (nếu chọn VietQR và bấm *"Tôi đã chuyển khoản"*, hệ thống chỉ ghi nhận yêu cầu đối soát để chờ Admin, không tự đánh dấu Đã thanh toán).
-3. Muốn điền thông tin tài khoản ngân hàng VietQR thật (hiển thị QR động theo số tiền & mã đơn): mở `Website/js/data.js`, sửa `PAYMENT_CONFIG` (`bankId`, `bankName`, `accountNumber`, `accountName`, `vietQrEnabled: true`).
-4. Khách hàng vào **Đơn hàng** (`orders.html`) để xem riêng các đơn hàng của tài khoản mình.
-5. Admin vào `admin.html` → tab **Quản lý đơn hàng**, mở chi tiết đơn, nhập ghi chú/mã đối soát và bấm **Xác nhận đã thanh toán (DEMO)** → tồn kho tự trừ 1 lần và các sản phẩm đã mua tự xóa khỏi giỏ. Khi hủy đơn đã trừ kho, hệ thống tự hoàn lại tồn kho.
+1. Cả tài khoản **User** và **Admin** đều có thể mua hàng. Tại `checkout.html`, nhập **Họ tên**, **SĐT Việt Nam**, **Địa chỉ nhận hàng** và chọn **VietQR DEMO** hoặc **COD DEMO** → nhấn **Đặt hàng & Chuyển đến thanh toán**.
+2. Website chuyển thẳng sang giao diện thanh toán hiển thị **mã đơn `ORD-YYYYMMDD-XXX`**, danh sách sản phẩm, tổng tiền và **mã QR SVG mô phỏng sinh ngẫu nhiên riêng** cho mỗi đơn / mỗi lần nhấn **Tạo mã QR mới (DEMO)** (chế độ **THANH TOÁN DEMO**, không giả tài khoản ngân hàng thật).
+3. Nhấn **Đã thanh toán** và xác nhận trong hộp thoại → hệ thống tự động chuyển sang `PAID_DEMO` + `PROCESSING`, sinh mã giao dịch `TXN-DEMO-...`, trừ tồn kho 1 lần, xóa đúng sản phẩm đã mua khỏi giỏ hàng, hiện Toast thành công và mở trang `order-success.html`.
+4. Nếu nhấn **Hủy thanh toán** → giỏ hàng và tồn kho vẫn được giữ nguyên.
+5. Vào **Đơn hàng** (`orders.html`) để xem riêng các đơn của tài khoản mình; Admin vào `admin.html` → tab **Quản lý đơn hàng** thấy ngay trạng thái `PAID_DEMO` (không cần duyệt thủ công), có thể cập nhật giao hàng, hoàn thành hoặc hủy đơn (tự hoàn tồn kho).
 
 ### 2.4. Cách Quản lý sản phẩm bằng Admin (Thêm / Sửa / Xóa)
 1. Đăng nhập bằng tài khoản Admin (`admin` / `Admin@123`), trình duyệt tự mở `admin.html` (nếu đang đăng nhập `USER` mà vào `admin.html` sẽ thấy thông báo chặn quyền).
@@ -100,7 +100,7 @@ Website không dùng cơ sở dữ liệu ngoài mà lưu trực tiếp trên **
   cd C:\Users\ENDLESS\.gemini\antigravity\scratch\LaptopStore-ASM\LaptopStore-UnitTest
   mvn clean test
   ```
-  *(Thực tế hiện tại: **60/60 Passed**, 0 Failed, 0 Skipped).*
+  *(Thực tế hiện tại: **61/61 Passed**, 0 Failed, 0 Skipped).*
 
 ### 3.2. Selenium Test (`LaptopStore-SeleniumTest`)
 - **Là gì?** Kiểm thử tự động giao diện người dùng (UI Automation) trực tiếp trên Google Chrome thật (đăng ký, đăng nhập, phân quyền, CRUD sản phẩm, giỏ hàng, Light/Dark Mode, ảnh thực tế, responsive Desktop/Tablet/Mobile) theo mô hình Page Object Model. `BaseTest` tự mở sẵn HTTP Server nội bộ phục vụ thư mục `Website/` nên bạn không cần bật server thủ công trước.
@@ -146,7 +146,7 @@ Website không dùng cơ sở dữ liệu ngoài mà lưu trực tiếp trên **
 | Tên tệp / Thư mục | Công dụng chính |
 |---|---|
 | `Documents/Test-Plan.docx` | **Kế hoạch kiểm thử (Test Plan):** Tài liệu Word trình bày mục tiêu, phạm vi (In/Out-of-Scope), chiến lược, công cụ, môi trường, nhân sự, tiến độ 8 giai đoạn, tiêu chí vào/ra và quản lý rủi ro. |
-| `Documents/Test-Cases.xlsx` | **Bảng Test Case Excel:** Gồm **80 Test Case** chi tiết (11 cột: ID, Tên, Chức năng, Mục tiêu, Điều kiện tiên quyết, Đầu vào, Các bước, Mong đợi, Thực tế, Trạng thái Pass/Fail, Kỹ thuật kiểm thử) dùng để theo dõi và lọc dữ liệu dễ dàng. |
+| `Documents/Test-Cases.xlsx` | **Bảng Test Case Excel:** Gồm **81 Test Case** chi tiết (11 cột: ID, Tên, Chức năng, Mục tiêu, Điều kiện tiên quyết, Đầu vào, Các bước, Mong đợi, Thực tế, Trạng thái Pass/Fail, Kỹ thuật kiểm thử) dùng để theo dõi và lọc dữ liệu dễ dàng. |
 | `Documents/Test-Cases.pdf` | **Bản PDF của bộ Test Case:** Xuất từ bảng Excel/HTML ở khổ ngang A3 để in ấn, nộp LMS và trình chiếu nhanh khi bảo vệ mà không sợ lệch định dạng. |
 | `Reports/jacoco/index.html` | **JaCoCo Coverage Report:** Báo cáo thống kê bao nhiêu phần trăm câu lệnh (`Instructions`), nhánh (`Branches`), dòng (`Lines`) và phương thức (`Methods`) trong mã Java đã được bộ Unit Test kiểm thử qua. |
 | `Reports/Selenium-ExtentReport.html` | **Selenium ExtentReport:** Báo cáo HTML tương tác liệt kê từng kịch bản kiểm thử UI Selenium (`@Tag`, thời gian chạy, trạng thái Pass/Fail, stack trace và ảnh chụp màn hình nếu lỗi). |
@@ -163,7 +163,7 @@ Website không dùng cơ sở dữ liệu ngoài mà lưu trực tiếp trên **
 | **Chạy thử Website trên trình duyệt** | Bật HTTP server vào `Website/index.html` |
 | **Xem tài khoản mẫu & quy tắc nghiệp vụ chuẩn** | `Documents/Business-Rules.md` hoặc `Website/js/data.js` |
 | **Xem Kế hoạch kiểm thử (Word)** | `Documents/Test-Plan.docx` |
-| **Xem / lọc 80 Test Case chi tiết** | `Documents/Test-Cases.xlsx` hoặc `Documents/Test-Cases.pdf` |
+| **Xem / lọc 81 Test Case chi tiết** | `Documents/Test-Cases.xlsx` hoặc `Documents/Test-Cases.pdf` |
 | **Xem báo cáo chạy Selenium đẹp nhất** | `Reports/Selenium-ExtentReport.html` *(mở bằng Chrome/Edge)* |
 | **Xem tỷ lệ độ bao phủ Unit Test** | `Reports/jacoco/index.html` *(mở bằng Chrome/Edge)* |
 | **Xem code Unit Test (JUnit 5)** | `LaptopStore-UnitTest/src/test/java/com/laptopstore/...` |

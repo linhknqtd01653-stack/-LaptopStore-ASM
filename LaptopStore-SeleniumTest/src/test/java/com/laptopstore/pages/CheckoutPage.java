@@ -7,7 +7,7 @@ import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
 /**
- * Page Object cho Trang xác nhận đơn hàng & thanh toán DEMO (checkout.html).
+ * Page Object cho Trang xác nhận đơn hàng & Thanh toán DEMO (checkout.html).
  */
 public class CheckoutPage extends BasePage {
 
@@ -38,11 +38,14 @@ public class CheckoutPage extends BasePage {
     @FindBy(id = "qr-amount")
     private WebElement qrAmountText;
 
-    @FindBy(id = "qr-transfer-content")
-    private WebElement qrTransferContentText;
+    @FindBy(id = "qr-token-code")
+    private WebElement qrTokenCodeText;
 
-    @FindBy(id = "btn-report-transfer")
-    private WebElement reportTransferButton;
+    @FindBy(id = "btn-confirm-paid-demo")
+    private WebElement confirmPaidDemoButton;
+
+    @FindBy(id = "btn-regenerate-qr")
+    private WebElement regenerateQrButton;
 
     @FindBy(id = "btn-cancel-payment")
     private WebElement cancelPaymentButton;
@@ -89,21 +92,47 @@ public class CheckoutPage extends BasePage {
         return getText(qrAmountText);
     }
 
-    public String getQrTransferContent() {
-        return getText(qrTransferContentText);
+    public String getQrTokenCode() {
+        return getText(qrTokenCodeText);
     }
 
-    public String getQrBankName() {
-        return getText(waitForVisible(By.id("qr-bank-name")));
+    public boolean isDemoQrSvgDisplayed() {
+        return waitForVisible(By.id("demo-qr-svg")).isDisplayed();
     }
 
-    public boolean isQrUnconfiguredPlaceholderDisplayed() {
-        return !driver.findElements(By.id("qr-unconfigured-notice")).isEmpty();
+    public String getDemoQrSvgMarkup() {
+        WebElement svg = waitForVisible(By.id("demo-qr-svg"));
+        return String.valueOf(svg.getAttribute("outerHTML"));
     }
 
-    public void clickReportTransfer() {
-        click(reportTransferButton);
-        wait.until(ExpectedConditions.attributeToBe(reportTransferButton, "disabled", "true"));
+    public String getQrItemsText() {
+        return getText(waitForVisible(By.id("qr-items-tbody")));
+    }
+
+    public String getQrDemoBannerText() {
+        return getText(waitForVisible(By.id("qr-demo-banner")));
+    }
+
+    public void regenerateDemoQr() {
+        String prevToken = getQrTokenCode();
+        click(regenerateQrButton);
+        wait.until(d -> !prevToken.equals(getQrTokenCode()));
+    }
+
+    public void openConfirmPaidModal() {
+        click(confirmPaidDemoButton);
+        waitForVisible(By.id("confirm-paid-modal"));
+    }
+
+    public void cancelConfirmPaidModal() {
+        click(By.id("btn-modal-cancel-paid"));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id("confirm-paid-modal")));
+    }
+
+    public void confirmPaidDemoAndRedirect() {
+        openConfirmPaidModal();
+        click(By.id("btn-modal-confirm-paid"));
+        wait.until(ExpectedConditions.urlContains("order-success.html"));
     }
 
     public void clickCancelPayment() {

@@ -109,22 +109,21 @@ Tài liệu này là **Nguồn chân lý duy nhất (Single Source of Truth)** c
 
 ### Nhóm D: Thanh toán DEMO, Đơn hàng, Tồn kho & Toast Notification
 
-- **BR-14 – Quy trình Đặt hàng & VietQR (Chế độ DEMO)**
-  - Trước khi đặt đơn phải kiểm tra đăng nhập, họ tên (2–80 ký tự), SĐT Việt Nam (`^(0|\+84)\d{8,10}$`), địa chỉ (8–300 ký tự) và tồn kho thực tế từng sản phẩm.
-  - Tạo mã đơn duy nhất dạng `ORD-YYYYMMDD-XXX`, kèm `idempotencyKey` chống tạo trùng khi bấm nhiều lần.
-  - Không tự bịa số tài khoản/ảnh QR giả khi chưa cấu hình `PAYMENT_CONFIG`; không tự đánh dấu `PAID` khi khách bấm *"Tôi đã chuyển khoản"*.
-  - Đơn hàng ở trạng thái `PENDING` / `FAILED` / `CANCELLED` phải **giữ nguyên giỏ hàng** và chưa trừ tồn kho.
+- **BR-14 – Quy trình Đặt hàng & QR DEMO động**
+  - Cả tài khoản Khách hàng (`USER`) và Quản trị viên (`ADMIN`) đều có thể đặt hàng sau khi đăng nhập; kiểm tra họ tên (2–80 ký tự), SĐT Việt Nam (`^(0|\+84)\d{8,10}$`), địa chỉ (8–300 ký tự) và tồn kho thực tế.
+  - Tạo mã đơn duy nhất dạng `ORD-YYYYMMDD-XXX`, kèm `idempotencyKey` chống đặt trùng và sinh mã phiên QR DEMO riêng (`demoQrToken`) cho từng đơn/lần thanh toán.
+  - Với VietQR DEMO, tạo ngẫu nhiên mã QR SVG riêng thay đổi theo mã đơn hàng và mỗi lần tạo yêu cầu thanh toán mới; không dùng ảnh QR cố định và không tự tạo thông tin tài khoản ngân hàng thật. Ghi rõ **THANH TOÁN DEMO**.
+  - Đơn hàng chưa xác nhận thanh toán (`PENDING` / `FAILED` / `CANCELLED`) phải **giữ nguyên giỏ hàng** và chưa trừ tồn kho.
 
-- **BR-15 – Xác nhận thanh toán thủ công (DEMO) & Cập nhật tồn kho / giỏ hàng**
-  - Chỉ `ADMIN` được xác nhận thanh toán DEMO (bắt buộc nhập mã giao dịch / ghi chú đối soát `>= 5` ký tự).
-  - Khi xác nhận thanh toán thành công: trừ tồn kho **đúng 1 lần** (`stockDeducted = true`), chỉ xóa đúng số lượng sản phẩm đã thanh toán khỏi giỏ hàng (`cartCleared = true`), đánh dấu `PAID`.
-  - Nếu Admin hủy đơn đã trừ kho: hoàn lại tồn kho **đúng 1 lần** (`stockRestored = true`).
-  - Đơn hàng lưu bản chụp (`snapshot`) giá/tên sản phẩm lúc mua, không bị sai lệch nếu sản phẩm bị sửa/xóa sau đó.
+- **BR-15 – Tự động xác nhận `PAID_DEMO` khi người mua bấm "Đã thanh toán"**
+  - Sau khi người mua xác nhận hộp thoại trước khi hoàn tất, hệ thống tự động chuyển `paymentStatus = PAID_DEMO`, `orderStatus = PROCESSING`, ghi `paidAt`, sinh mã giao dịch DEMO duy nhất (`TXN-DEMO-YYYYMMDD-XXXXXX`), trừ tồn kho **đúng 1 lần** (`stockDeducted = true`) và xóa đúng sản phẩm đã mua khỏi giỏ hàng (`cartCleared = true`).
+  - Không cho phép xác nhận thanh toán hoặc trừ kho 2 lần cho cùng 1 đơn.
+  - Admin nhìn thấy đơn `PAID_DEMO` / `PROCESSING` ngay mà không cần duyệt thanh toán thủ công; Admin được cập nhật tiến độ giao hàng, hoàn thành (`COMPLETED` chỉ khi `PAID_DEMO`) hoặc hủy đơn (tự động hoàn tồn kho **đúng 1 lần** nếu đã trừ kho). Thống kê doanh thu chỉ tính các đơn `PAID_DEMO` hợp lệ (không bị hủy).
 
-- **BR-16 – Phân quyền Xem đơn hàng & Trạng thái tách biệt**
-  - Tách biệt `paymentStatus` (`PENDING`, `PAID`, `FAILED`, `REFUNDED`) và `orderStatus` (`PENDING_CONFIRMATION`, `PROCESSING`, `SHIPPING`, `COMPLETED`, `CANCELLED`). Không cho chuyển sang `COMPLETED` khi chưa `PAID`.
+- **BR-16 – Phân quyền Xem đơn hàng & Tính bất biến dữ liệu**
+  - Tách biệt `paymentStatus` (`PENDING`, `PAID_DEMO`, `FAILED`, `REFUNDED`) và `orderStatus` (`PENDING_CONFIRMATION`, `PROCESSING`, `SHIPPING`, `COMPLETED`, `CANCELLED`).
   - Khách hàng chỉ xem được đơn hàng thuộc `userId` của chính mình (`orders.html`, `order-success.html`).
-  - Xóa/reset dữ liệu mẫu (`resetDemoData()`) **không được xóa lịch sử đơn hàng**.
+  - Đơn hàng lưu bản chụp (`snapshot`) giá/tên sản phẩm lúc mua; `resetDemoData()` không được xóa lịch sử đơn hàng (`laptopstore_orders`).
 
 - **BR-17 – Hệ thống Toast Notification dùng chung (`toast.js`)**
   - Hiển thị góc dưới bên phải, 4 loại (`success`, `error`, `warning`, `info`), có icon, nút đóng `×`, tự ẩn sau ~3.2 giây, xếp chồng không đè, hỗ trợ Light/Dark Mode và Responsive, không dùng `alert()`, không hiển thị trùng liên tiếp.

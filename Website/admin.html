@@ -22,7 +22,7 @@
       <div class="section-header">
         <div>
           <h1 class="section-title">Bảng điều khiển Quản trị (Admin)</h1>
-          <p class="section-subtitle">Quản lý kho laptop (tối đa 8 sản phẩm) &amp; Quản lý đơn hàng / đối soát thanh toán DEMO</p>
+          <p class="section-subtitle">Quản lý kho laptop (tối đa 8 sản phẩm) &amp; Quản lý đơn hàng (Thanh toán DEMO tự động)</p>
         </div>
         <button id="btn-reset-data" type="button" class="btn btn-secondary">Khôi phục dữ liệu mẫu</button>
       </div>
@@ -167,11 +167,11 @@
             <div id="order-stat-pending" class="stat-value">0</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Đơn đã xác nhận thanh toán</div>
+            <div class="stat-label">Đơn đã thanh toán DEMO (hợp lệ)</div>
             <div id="order-stat-paid" class="stat-value">0</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Doanh thu đã xác nhận (DEMO)</div>
+            <div class="stat-label">Doanh thu thanh toán DEMO</div>
             <div id="order-stat-revenue" class="stat-value" style="font-size: 21px;">0 ₫</div>
           </div>
         </div>
@@ -181,11 +181,11 @@
         <div class="card">
           <div class="section-header" style="margin-bottom: 16px;">
             <div>
-              <h2 style="font-size: 18px;">Danh sách đơn hàng &amp; Đối soát thanh toán</h2>
-              <p class="section-subtitle" style="font-size: 13px;">Tách biệt trạng thái thanh toán và trạng thái giao hàng • Xác nhận thanh toán DEMO ghi nhận thủ công</p>
+              <h2 style="font-size: 18px;">Danh sách đơn hàng</h2>
+              <p class="section-subtitle" style="font-size: 13px;">Đơn tự động cập nhật PAID_DEMO khi khách xác nhận thanh toán • Admin cập nhật giao hàng, hoàn thành hoặc hủy đơn</p>
             </div>
             <div class="admin-toolbar">
-              <input id="admin-order-search" type="text" class="form-control" style="width: 220px;" placeholder="Tìm mã đơn hoặc tên khách..." />
+              <input id="admin-order-search" type="text" class="form-control" style="width: 220px;" placeholder="Tìm mã đơn, mã GD hoặc tên khách..." />
               <select id="admin-order-status-filter" class="form-control" style="width: 175px;" aria-label="Lọc trạng thái đơn hàng">
                 <option value="ALL">Tất cả TT đơn</option>
                 <option value="PENDING_CONFIRMATION">Chờ xác nhận</option>
@@ -194,10 +194,10 @@
                 <option value="COMPLETED">Đã hoàn thành</option>
                 <option value="CANCELLED">Đã hủy</option>
               </select>
-              <select id="admin-payment-status-filter" class="form-control" style="width: 175px;" aria-label="Lọc trạng thái thanh toán">
+              <select id="admin-payment-status-filter" class="form-control" style="width: 185px;" aria-label="Lọc trạng thái thanh toán">
                 <option value="ALL">Tất cả TT thanh toán</option>
                 <option value="PENDING">Chờ thanh toán</option>
-                <option value="PAID">Đã thanh toán</option>
+                <option value="PAID_DEMO">Đã thanh toán DEMO</option>
                 <option value="FAILED">Thanh toán thất bại</option>
                 <option value="REFUNDED">Đã hoàn tiền (DEMO)</option>
               </select>
@@ -494,14 +494,13 @@
             o.orderStatus !== "CANCELLED" &&
             (o.orderStatus === "PENDING_CONFIRMATION" || o.paymentStatus === "PENDING")
         );
-        const paidOrders = allOrders.filter((o) => o.paymentStatus === "PAID");
-        const revenue = paidOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+        const validSummary = LaptopStoreOrders.getValidPaidOrdersSummary(allOrders);
 
         document.getElementById("admin-pending-orders-badge").textContent = String(pendingOrders.length);
         document.getElementById("order-stat-total").textContent = String(allOrders.length);
         document.getElementById("order-stat-pending").textContent = String(pendingOrders.length);
-        document.getElementById("order-stat-paid").textContent = String(paidOrders.length);
-        document.getElementById("order-stat-revenue").textContent = LaptopStoreStorage.formatCurrency(revenue);
+        document.getElementById("order-stat-paid").textContent = String(validSummary.count);
+        document.getElementById("order-stat-revenue").textContent = LaptopStoreStorage.formatCurrency(validSummary.revenue);
       }
 
       function renderOrdersTab() {
@@ -564,8 +563,8 @@
         activeOrderModalId = o.id;
         document.getElementById("admin-order-modal-title").textContent = `Đơn hàng ${o.id}`;
 
-        const canConfirmPay = o.paymentStatus === "PENDING" && o.orderStatus !== "CANCELLED";
         const canModifyOrder = o.orderStatus !== "CANCELLED";
+        const isPaidOrder = LaptopStoreOrders.isPaidStatus(o.paymentStatus);
 
         orderModalBody.innerHTML = `
           <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
@@ -588,13 +587,13 @@
             <div class="order-meta-box">
               <div style="color: var(--text-muted); font-size: 12px;">Thanh toán (${LaptopStoreUI.escapeHtml(o.paymentMethod)})</div>
               <strong>Tổng: ${LaptopStoreStorage.formatCurrency(o.totalAmount)}</strong><br />
-              <small>${o.customerReportedTransfer ? "Khách đã bấm báo chuyển khoản — chờ đối soát" : "Chưa có báo chuyển khoản từ khách"}</small>
-              ${o.paymentVerificationNote ? `<br /><small>Đối soát (${LaptopStoreUI.escapeHtml(o.paymentVerificationMode)}): ${LaptopStoreUI.escapeHtml(o.paymentVerificationNote)}</small>` : ""}
+              <small>${o.demoTransactionId ? "Mã GD DEMO: " + LaptopStoreUI.escapeHtml(o.demoTransactionId) : "Chưa thanh toán DEMO"}</small>
+              ${o.paymentVerificationNote ? `<br /><small>${LaptopStoreUI.escapeHtml(o.paymentVerificationNote)}</small>` : ""}
             </div>
             <div class="order-meta-box">
               <div style="color: var(--text-muted); font-size: 12px;">Thời gian đặt hàng</div>
               <strong>${LaptopStoreUI.escapeHtml(LaptopStoreStorage.formatDateTime(o.createdAt))}</strong><br />
-              ${o.paidAt ? `<small>Xác nhận TT: ${LaptopStoreUI.escapeHtml(LaptopStoreStorage.formatDateTime(o.paidAt))}</small>` : ""}
+              ${o.paidAt ? `<small>Xác nhận DEMO: ${LaptopStoreUI.escapeHtml(LaptopStoreStorage.formatDateTime(o.paidAt))}</small>` : ""}
             </div>
           </div>
 
@@ -631,25 +630,9 @@
             </table>
           </div>
 
-          ${
-            canConfirmPay
-              ? `
-            <div class="demo-notice-banner" style="margin-bottom: 14px;">
-              <strong>Xác nhận thanh toán thủ công (CHẾ ĐỘ DEMO):</strong> Không tự đánh dấu Đã thanh toán nếu chưa kiểm tra sao kê/biên nhận. Bắt buộc nhập mã giao dịch hoặc ghi chú đối soát bên dưới.
-            </div>
-            <div class="card" style="padding: 14px; margin-bottom: 14px; background: var(--surface-subtle);">
-              <div class="form-group" style="margin-bottom: 10px;">
-                <label for="modal-payment-note">Mã giao dịch / Ghi chú xác minh thanh toán (DEMO) *</label>
-                <input id="modal-payment-note" type="text" class="form-control" placeholder="Ví dụ: Đã nhận CK VCB mã FT261215 hoặc Đã thu COD" />
-              </div>
-              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button id="btn-confirm-payment-demo" type="button" class="btn btn-primary btn-sm">Xác nhận đã thanh toán (DEMO)</button>
-                <button id="btn-mark-payment-failed" type="button" class="btn btn-danger btn-sm">Đánh dấu thanh toán thất bại</button>
-              </div>
-            </div>
-          `
-              : ""
-          }
+          <div class="demo-notice-banner" style="margin-bottom: 14px;">
+            <strong>Quy trình tự động (THANH TOÁN DEMO):</strong> Trạng thái thanh toán tự động chuyển sang <code>PAID_DEMO</code> ngay khi người mua xác nhận trên màn hình thanh toán. Admin không duyệt thanh toán thủ công và chỉ cập nhật tiến độ giao hàng / hoàn thành / hủy đơn.
+          </div>
 
           ${
             canModifyOrder
@@ -681,7 +664,7 @@
                 <input id="modal-cancel-reason" type="text" class="form-control" placeholder="Ví dụ: Khách yêu cầu hủy / Quá hạn thanh toán" />
               </div>
               ${
-                o.paymentStatus === "PAID"
+                isPaidOrder
                   ? `
                 <div style="margin-bottom: 10px;">
                   <label style="display: inline-flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer;">
@@ -734,39 +717,7 @@
       orderModalBody.addEventListener("click", (e) => {
         if (!activeOrderModalId) return;
 
-        if (e.target.id === "btn-confirm-payment-demo") {
-          const noteInput = document.getElementById("modal-payment-note");
-          const res = LaptopStoreOrders.confirmPaymentDemo(activeOrderModalId, noteInput ? noteInput.value : "");
-          if (!res.success) {
-            LaptopStoreUI.showAlert("order-admin-alert", res.message, "error");
-            LaptopStoreToast.error(res.message);
-            return;
-          }
-          LaptopStoreUI.showAlert("order-admin-alert", res.message, "success");
-          LaptopStoreToast.success(res.message);
-          LaptopStoreUI.updateCartBadge();
-          renderAdminTable();
-          renderOrdersTab();
-          openAdminOrderModal(activeOrderModalId);
-          return;
-        }
-
-        if (e.target.id === "btn-mark-payment-failed") {
-          const noteInput = document.getElementById("modal-payment-note");
-          const res = LaptopStoreOrders.markPaymentFailedDemo(activeOrderModalId, noteInput ? noteInput.value : "");
-          if (!res.success) {
-            LaptopStoreUI.showAlert("order-admin-alert", res.message, "error");
-            LaptopStoreToast.error(res.message);
-            return;
-          }
-          LaptopStoreUI.showAlert("order-admin-alert", res.message, "warning");
-          LaptopStoreToast.warning(res.message);
-          renderOrdersTab();
-          openAdminOrderModal(activeOrderModalId);
-          return;
-        }
-
-        if (e.target.id === "btn-update-order-status") {
+        if (e.target.closest("#btn-update-order-status")) {
           const sel = document.getElementById("modal-order-status-select");
           const note = document.getElementById("modal-status-note");
           const res = LaptopStoreOrders.updateOrderStatus(activeOrderModalId, sel.value, note ? note.value : "");
@@ -782,7 +733,7 @@
           return;
         }
 
-        if (e.target.id === "btn-admin-cancel-order") {
+        if (e.target.closest("#btn-admin-cancel-order")) {
           const reasonInput = document.getElementById("modal-cancel-reason");
           const refundCheck = document.getElementById("modal-refund-demo-check");
           const refundNoteInput = document.getElementById("modal-refund-note");

@@ -36,4 +36,9 @@ public class OrdersPage extends BasePage {
     public String getDetailModalText() {
         return getText(waitForVisible(By.id("my-order-modal-body")));
     }
+
+    public void closeOrderDetailModal() {
+        click(By.id("btn-close-my-order-modal"));
+        wait.until(org.openqa.selenium.support.ui.ExpectedConditions.invisibilityOfElementLocated(By.id("my-order-modal")));
+    }
 }

@@ -9,7 +9,8 @@
 
   const PAYMENT_STATUS = {
     PENDING: "PENDING",
-    PAID: "PAID",
+    PAID_DEMO: "PAID_DEMO",
+    PAID: "PAID_DEMO",
     FAILED: "FAILED",
     REFUNDED: "REFUNDED"
   };
@@ -29,20 +30,40 @@
 
   const PAYMENT_STATUS_LABELS = {
     PENDING: "Chờ thanh toán",
-    PAID: "Đã thanh toán",
+    PAID_DEMO: "Đã thanh toán DEMO",
+    PAID: "Đã thanh toán DEMO",
     FAILED: "Thanh toán thất bại",
     REFUNDED: "Đã hoàn tiền (DEMO)"
   };
 
   const PAYMENT_METHOD_LABELS = {
-    VIETQR: "Chuyển khoản VietQR (DEMO)",
+    VIETQR: "VietQR DEMO (Mô phỏng)",
     COD: "Thanh toán khi nhận hàng - COD (DEMO)"
   };
 
   const PHONE_REGEX = /^(0|\+84)[0-9]{8,10}$/;
 
+  function isPaidStatus(status) {
+    return status === PAYMENT_STATUS.PAID_DEMO || status === "PAID";
+  }
+
   function generateIdempotencyKey() {
     return "IDEMP-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10).toUpperCase();
+  }
+
+  function generateDemoQrToken() {
+    return "QR-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+  }
+
+  function generateDemoTransactionId(existingOrders) {
+    const datePart = formatDatePart(new Date());
+    let candidate = "";
+    const existingSet = new Set((existingOrders || []).map((o) => o && o.demoTransactionId).filter(Boolean));
+    do {
+      const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+      candidate = `TXN-DEMO-${datePart}-${rand}`;
+    } while (existingSet.has(candidate));
+    return candidate;
   }
 
   function formatDatePart(date) {
@@ -98,33 +119,71 @@
     return { valid: true, name, phone, address };
   }
 
-  function buildVietQrInfo(order) {
-    const cfg = (global.LaptopStoreData && global.LaptopStoreData.PAYMENT_CONFIG) || {};
-    const bankId = String(cfg.bankId || "").trim();
-    const bankName = String(cfg.bankName || "").trim();
-    const accountNumber = String(cfg.accountNumber || "").trim();
-    const accountName = String(cfg.accountName || "").trim();
-    const template = String(cfg.template || "compact2").trim() || "compact2";
-    const configured = Boolean(cfg.vietQrEnabled && bankId && accountNumber && accountName);
-    const transferContent = `LAPTOPSTORE ${order.id}`;
-    const amount = Math.max(0, Math.round(Number(order.totalAmount || 0)));
+  function hashString32(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
 
-    let qrUrl = "";
-    if (configured) {
-      const base = `https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(accountNumber)}-${encodeURIComponent(template)}.png`;
-      qrUrl = `${base}?amount=${encodeURIComponent(String(amount))}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(accountName)}`;
+  function inFinderPattern(r, c, size) {
+    const inTopLeft = r < 7 && c < 7;
+    const inTopRight = r < 7 && c >= size - 7;
+    const inBottomLeft = r >= size - 7 && c < 7;
+    if (!inTopLeft && !inTopRight && !inBottomLeft) return null;
+
+    const lr = r >= size - 7 ? r - (size - 7) : r;
+    const lc = c >= size - 7 ? c - (size - 7) : c;
+    if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
+    if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
+    return false;
+  }
+
+  function generateDemoQrSvg(order) {
+    const size = 21;
+    const token = order.demoQrToken || generateDemoQrToken();
+    const seedText = `${order.id}|${token}|${order.totalAmount}|${order.userId}`;
+    let state = hashString32(seedText) || 123456789;
+    const rects = [];
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const finder = inFinderPattern(r, c, size);
+        let dark = false;
+        if (finder !== null) {
+          dark = finder;
+        } else if ((r === 7 && (c < 8 || c >= size - 8)) || (c === 7 && (r < 8 || r >= size - 8)) || (r === size - 8 && c < 8) || (c === size - 8 && r < 8)) {
+          dark = false;
+        } else {
+          state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+          dark = (state & 1) === 1;
+        }
+        if (dark) {
+          rects.push(`<rect x="${c + 2}" y="${r + 2}" width="1" height="1" />`);
+        }
+      }
     }
 
+    const vb = size + 4;
+    return `<svg id="demo-qr-svg" class="demo-qr-svg" data-order-id="${global.LaptopStoreUI.escapeHtml(order.id)}" data-qr-token="${global.LaptopStoreUI.escapeHtml(token)}" viewBox="0 0 ${vb} ${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mã QR DEMO cho đơn hàng ${global.LaptopStoreUI.escapeHtml(order.id)}">
+      <rect width="${vb}" height="${vb}" fill="#ffffff" rx="1.2" />
+      <g fill="#0f172a">${rects.join("")}</g>
+    </svg>`;
+  }
+
+  function buildDemoPaymentInfo(order) {
+    const token = order.demoQrToken || generateDemoQrToken();
+    const transferContent = `DEMO ${order.id} ${token}`;
+    const amount = Math.max(0, Math.round(Number(order.totalAmount || 0)));
     return {
-      mode: cfg.mode || "DEMO",
-      configured,
-      bankId,
-      bankName,
-      accountNumber,
-      accountName,
+      mode: "DEMO",
+      orderId: order.id,
+      qrToken: token,
       amount,
       transferContent,
-      qrUrl
+      qrSvg: generateDemoQrSvg({ ...order, demoQrToken: token })
     };
   }
 
@@ -221,11 +280,13 @@
 
     const now = new Date().toISOString();
     const orderId = generateOrderId(orders);
+    const demoQrToken = generateDemoQrToken();
     const order = {
       id: orderId,
       idempotencyKey: idempotencyKey || generateIdempotencyKey(),
       userId: currentUser.id,
       username: currentUser.username,
+      userRole: currentUser.role,
       customerName: infoCheck.name,
       customerPhone: infoCheck.phone,
       shippingAddress: infoCheck.address,
@@ -236,8 +297,8 @@
       paymentStatus: PAYMENT_STATUS.PENDING,
       orderStatus: ORDER_STATUS.PENDING_CONFIRMATION,
       isDemoMode: true,
-      customerReportedTransfer: false,
-      customerReportedAt: null,
+      demoQrToken,
+      demoTransactionId: null,
       paymentVerificationMode: null,
       paymentVerifiedBy: null,
       paymentVerificationNote: "",
@@ -259,8 +320,8 @@
     appendHistory(
       order,
       currentUser.username,
-      "Tạo đơn hàng",
-      `Đặt đơn qua ${PAYMENT_METHOD_LABELS[paymentMethod]}. Chờ xác nhận thanh toán; chưa trừ kho và giữ nguyên giỏ hàng.`
+      "Tạo đơn hàng (THANH TOÁN DEMO)",
+      `Tạo đơn ${order.id} qua ${PAYMENT_METHOD_LABELS[paymentMethod]} với mã phiên QR ${demoQrToken}. Đang chờ người mua xác nhận thanh toán DEMO.`
     );
 
     orders.unshift(order);
@@ -272,7 +333,42 @@
       success: true,
       duplicate: false,
       order,
-      message: `Tạo đơn hàng ${order.id} thành công (Chờ thanh toán).`
+      message: `Tạo đơn hàng ${order.id} thành công. Vui lòng hoàn tất thanh toán DEMO.`
+    };
+  }
+
+  function regenerateDemoQr(orderId) {
+    const auth = global.LaptopStoreAuth;
+    const storage = global.LaptopStoreStorage;
+    const currentUser = auth.getCurrentUser();
+    if (!currentUser) {
+      return { success: false, message: "Vui lòng đăng nhập." };
+    }
+
+    const orders = storage.getOrders();
+    const idx = orders.findIndex((o) => o.id === orderId);
+    if (idx === -1) return { success: false, message: "Không tìm thấy đơn hàng." };
+
+    const order = orders[idx];
+    if (order.userId !== currentUser.id && currentUser.role !== "ADMIN") {
+      return { success: false, message: "Bạn không có quyền thao tác trên đơn hàng này." };
+    }
+    if (isPaidStatus(order.paymentStatus) || order.orderStatus === ORDER_STATUS.CANCELLED) {
+      return { success: false, message: "Đơn hàng không còn ở trạng thái chờ thanh toán." };
+    }
+
+    let nextToken = generateDemoQrToken();
+    if (nextToken === order.demoQrToken) {
+      nextToken = generateDemoQrToken() + "R";
+    }
+    order.demoQrToken = nextToken;
+    order.updatedAt = new Date().toISOString();
+    storage.saveOrders(orders);
+
+    return {
+      success: true,
+      order,
+      message: `Đã tạo mã QR DEMO mới (${nextToken}) cho đơn ${order.id}.`
     };
   }
 
@@ -284,7 +380,9 @@
 
   function getOrderByIdForCurrentUser(orderId) {
     const currentUser = global.LaptopStoreAuth.getCurrentUser();
-    if (!currentUser || !orderId) return { allowed: false, order: null, message: "Vui lòng đăng nhập để xem đơn hàng." };
+    if (!currentUser || !orderId) {
+      return { allowed: false, order: null, message: "Vui lòng đăng nhập để xem đơn hàng." };
+    }
     const normalized = String(orderId).trim().toUpperCase();
     const order = global.LaptopStoreStorage.getOrders().find((o) => String(o.id).toUpperCase() === normalized);
     if (!order) {
@@ -296,12 +394,12 @@
     return { allowed: true, order };
   }
 
-  function reportCustomerTransfer(orderId) {
+  function confirmPaymentByBuyerDemo(orderId) {
     const auth = global.LaptopStoreAuth;
     const storage = global.LaptopStoreStorage;
     const currentUser = auth.getCurrentUser();
     if (!currentUser) {
-      return { success: false, message: "Vui lòng đăng nhập để thao tác." };
+      return { success: false, message: "Vui lòng đăng nhập để xác nhận thanh toán DEMO." };
     }
 
     const orders = storage.getOrders();
@@ -309,42 +407,94 @@
     if (idx === -1) {
       return { success: false, message: "Không tìm thấy đơn hàng." };
     }
+
     const order = orders[idx];
     if (order.userId !== currentUser.id && currentUser.role !== "ADMIN") {
-      return { success: false, message: "Bạn không có quyền cập nhật đơn hàng này." };
+      return { success: false, message: "Bạn không có quyền xác nhận thanh toán cho đơn hàng của người khác." };
     }
-    if (order.paymentMethod !== PAYMENT_METHOD.VIETQR) {
-      return { success: false, message: "Đơn hàng này không sử dụng chuyển khoản VietQR." };
+    if (isPaidStatus(order.paymentStatus)) {
+      return { success: false, message: "Đơn hàng đã được thanh toán DEMO trước đó (không trừ kho lần 2)." };
     }
-    if (order.paymentStatus !== PAYMENT_STATUS.PENDING || order.orderStatus === ORDER_STATUS.CANCELLED) {
-      return { success: false, message: "Đơn hàng không ở trạng thái chờ thanh toán." };
+    if (order.paymentStatus === PAYMENT_STATUS.REFUNDED) {
+      return { success: false, message: "Đơn hàng đã hoàn tiền, không thể thanh toán lại." };
     }
-    if (order.customerReportedTransfer) {
-      return {
-        success: true,
-        alreadyReported: true,
-        order,
-        message: "Yêu cầu đối soát đã được ghi nhận trước đó. Vui lòng chờ Admin xác nhận."
-      };
+    if (order.orderStatus === ORDER_STATUS.CANCELLED) {
+      return { success: false, message: "Đơn hàng đã bị hủy, không thể xác nhận thanh toán." };
     }
 
-    order.customerReportedTransfer = true;
-    order.customerReportedAt = new Date().toISOString();
-    order.updatedAt = order.customerReportedAt;
+    const products = storage.getProducts();
+    if (!order.stockDeducted) {
+      for (const item of order.items) {
+        const prod = products.find((p) => p.id === item.productId);
+        if (!prod) {
+          return {
+            success: false,
+            message: `Không thể hoàn tất: Sản phẩm "${item.name}" (${item.productId}) đã bị xóa khỏi kho.`
+          };
+        }
+        if (Number(prod.stock) < Number(item.quantity)) {
+          return {
+            success: false,
+            message: `Không đủ tồn kho cho "${item.name}" (còn ${prod.stock}, cần ${item.quantity}).`
+          };
+        }
+      }
+
+      for (const item of order.items) {
+        const prod = products.find((p) => p.id === item.productId);
+        prod.stock = Math.max(0, Number(prod.stock) - Number(item.quantity));
+      }
+      storage.saveProducts(products);
+      order.stockDeducted = true;
+      order.stockDeductedAt = new Date().toISOString();
+    }
+
+    if (!order.cartCleared) {
+      const currentCart = storage.getCart();
+      const updatedCart = [];
+      const deductMap = new Map();
+      order.items.forEach((it) => {
+        deductMap.set(it.productId, (deductMap.get(it.productId) || 0) + Number(it.quantity));
+      });
+      currentCart.forEach((c) => {
+        const toDeduct = deductMap.get(c.productId) || 0;
+        const remaining = Number(c.quantity) - toDeduct;
+        if (remaining > 0) {
+          updatedCart.push({ ...c, quantity: remaining });
+        }
+        if (toDeduct > 0) {
+          deductMap.set(c.productId, Math.max(0, toDeduct - Number(c.quantity)));
+        }
+      });
+      storage.saveCart(updatedCart);
+      order.cartCleared = true;
+    }
+
+    const now = new Date().toISOString();
+    const txnId = order.demoTransactionId || generateDemoTransactionId(orders);
+    order.paymentStatus = PAYMENT_STATUS.PAID_DEMO;
+    order.orderStatus = ORDER_STATUS.PROCESSING;
+    order.demoTransactionId = txnId;
+    order.paymentVerificationMode = "BUYER_SELF_CONFIRM_DEMO";
+    order.paymentVerifiedBy = currentUser.username;
+    order.paymentVerificationNote = `Người mua xác nhận THANH TOÁN DEMO (Mã GD mô phỏng: ${txnId})`;
+    order.paidAt = now;
+    order.updatedAt = now;
+
     appendHistory(
       order,
       currentUser.username,
-      "Khách báo đã chuyển khoản",
-      "Chưa tự động đánh dấu Đã thanh toán. Đang chờ Admin đối soát thủ công (DEMO)."
+      "Đã thanh toán DEMO (Tự động cập nhật)",
+      `Mã giao dịch DEMO: ${txnId}. Đơn chuyển sang Đang xử lý, đã trừ tồn kho 1 lần và xóa đúng sản phẩm đã mua khỏi giỏ hàng.`
     );
 
     if (!storage.saveOrders(orders)) {
-      return { success: false, message: "Không thể cập nhật trạng thái đơn hàng." };
+      return { success: false, message: "Không thể lưu trạng thái thanh toán DEMO." };
     }
     return {
       success: true,
       order,
-      message: "Đã gửi yêu cầu đối soát. Vui lòng chờ Admin xác nhận thanh toán (DEMO)."
+      message: `Thanh toán DEMO thành công! Mã GD: ${txnId}.`
     };
   }
 
@@ -362,11 +512,11 @@
       return { success: false, message: "Không tìm thấy đơn hàng." };
     }
     const order = orders[idx];
-    if (order.userId !== currentUser.id) {
+    if (order.userId !== currentUser.id && currentUser.role !== "ADMIN") {
       return { success: false, message: "Bạn không có quyền hủy thanh toán đơn hàng của người khác." };
     }
-    if (order.stockDeducted || order.paymentStatus === PAYMENT_STATUS.PAID) {
-      return { success: false, message: "Đơn hàng đã được xác nhận thanh toán, vui lòng liên hệ Admin để hỗ trợ hủy." };
+    if (order.stockDeducted || isPaidStatus(order.paymentStatus)) {
+      return { success: false, message: "Đơn hàng đã thanh toán DEMO, không thể hủy tại bước thanh toán." };
     }
     if (order.orderStatus === ORDER_STATUS.CANCELLED) {
       return { success: true, order, message: "Đơn hàng đã được hủy trước đó. Giỏ hàng vẫn được giữ nguyên." };
@@ -376,9 +526,9 @@
     order.paymentStatus = PAYMENT_STATUS.FAILED;
     order.orderStatus = ORDER_STATUS.CANCELLED;
     order.cancelledAt = now;
-    order.cancelReason = "Khách hàng hủy thanh toán";
+    order.cancelReason = "Người mua hủy thanh toán";
     order.updatedAt = now;
-    appendHistory(order, currentUser.username, "Khách hủy thanh toán", "Giữ nguyên giỏ hàng, không trừ tồn kho.");
+    appendHistory(order, currentUser.username, "Hủy thanh toán", "Giữ nguyên giỏ hàng và chưa trừ tồn kho.");
 
     if (!storage.saveOrders(orders)) {
       return { success: false, message: "Không thể cập nhật đơn hàng." };
@@ -412,145 +562,29 @@
         (o) =>
           String(o.id || "").toLowerCase().includes(kw) ||
           String(o.customerName || "").toLowerCase().includes(kw) ||
-          String(o.customerPhone || "").toLowerCase().includes(kw)
+          String(o.customerPhone || "").toLowerCase().includes(kw) ||
+          String(o.demoTransactionId || "").toLowerCase().includes(kw)
       );
     }
     if (orderStatus && orderStatus !== "ALL") {
       list = list.filter((o) => o.orderStatus === orderStatus);
     }
     if (paymentStatus && paymentStatus !== "ALL") {
-      list = list.filter((o) => o.paymentStatus === paymentStatus);
+      if (paymentStatus === PAYMENT_STATUS.PAID_DEMO) {
+        list = list.filter((o) => isPaidStatus(o.paymentStatus));
+      } else {
+        list = list.filter((o) => o.paymentStatus === paymentStatus);
+      }
     }
     return list;
   }
 
-  function confirmPaymentDemo(orderId, verificationNote) {
-    const check = assertAdmin();
-    if (!check.allowed) return { success: false, message: check.message };
-
-    const note = String(verificationNote || "").trim();
-    if (note.length < 5) {
-      return {
-        success: false,
-        message: "Vui lòng nhập ghi chú đối soát hoặc mã giao dịch (tối thiểu 5 ký tự) trước khi xác nhận thanh toán."
-      };
-    }
-
-    const storage = global.LaptopStoreStorage;
-    const admin = global.LaptopStoreAuth.getCurrentUser();
-    const orders = storage.getOrders();
-    const idx = orders.findIndex((o) => o.id === orderId);
-    if (idx === -1) {
-      return { success: false, message: "Không tìm thấy đơn hàng." };
-    }
-    const order = orders[idx];
-
-    if (order.paymentStatus === PAYMENT_STATUS.PAID) {
-      return { success: false, message: "Đơn hàng đã được xác nhận thanh toán trước đó (không trừ kho lần 2)." };
-    }
-    if (order.paymentStatus === PAYMENT_STATUS.REFUNDED) {
-      return { success: false, message: "Đơn hàng đã hoàn tiền, không thể xác nhận thanh toán lại." };
-    }
-    if (order.orderStatus === ORDER_STATUS.CANCELLED) {
-      return { success: false, message: "Đơn hàng đã bị hủy, không thể xác nhận thanh toán." };
-    }
-
-    const products = storage.getProducts();
-    if (!order.stockDeducted) {
-      for (const item of order.items) {
-        const prod = products.find((p) => p.id === item.productId);
-        if (!prod) {
-          return {
-            success: false,
-            message: `Không thể xác nhận: Sản phẩm "${item.name}" (${item.productId}) đã bị xóa khỏi kho.`
-          };
-        }
-        if (Number(prod.stock) < Number(item.quantity)) {
-          return {
-            success: false,
-            message: `Không đủ tồn kho cho "${item.name}" (còn ${prod.stock}, cần ${item.quantity}).`
-          };
-        }
-      }
-
-      // Trừ tồn kho đúng 1 lần
-      for (const item of order.items) {
-        const prod = products.find((p) => p.id === item.productId);
-        prod.stock = Math.max(0, Number(prod.stock) - Number(item.quantity));
-      }
-      storage.saveProducts(products);
-      order.stockDeducted = true;
-      order.stockDeductedAt = new Date().toISOString();
-    }
-
-    // Chỉ xóa đúng các sản phẩm và số lượng đã thanh toán khỏi giỏ hàng (1 lần duy nhất)
-    if (!order.cartCleared) {
-      const currentCart = storage.getCart();
-      const updatedCart = [];
-      const deductMap = new Map();
-      order.items.forEach((it) => {
-        deductMap.set(it.productId, (deductMap.get(it.productId) || 0) + Number(it.quantity));
-      });
-      currentCart.forEach((c) => {
-        const toDeduct = deductMap.get(c.productId) || 0;
-        const remaining = Number(c.quantity) - toDeduct;
-        if (remaining > 0) {
-          updatedCart.push({ ...c, quantity: remaining });
-        }
-        if (toDeduct > 0) {
-          deductMap.set(c.productId, Math.max(0, toDeduct - Number(c.quantity)));
-        }
-      });
-      storage.saveCart(updatedCart);
-      order.cartCleared = true;
-    }
-
-    const now = new Date().toISOString();
-    order.paymentStatus = PAYMENT_STATUS.PAID;
-    order.paymentVerificationMode = "ADMIN_MANUAL_DEMO";
-    order.paymentVerifiedBy = admin.username;
-    order.paymentVerificationNote = note;
-    order.paidAt = now;
-    order.updatedAt = now;
-    appendHistory(
-      order,
-      admin.username,
-      "Admin xác nhận thanh toán (DEMO thủ công)",
-      `Ghi chú đối soát: ${note}. Đã trừ tồn kho và dọn sản phẩm tương ứng khỏi giỏ hàng.`
+  function getValidPaidOrdersSummary(ordersList) {
+    const validPaid = (ordersList || []).filter(
+      (o) => isPaidStatus(o.paymentStatus) && o.orderStatus !== ORDER_STATUS.CANCELLED
     );
-
-    if (!storage.saveOrders(orders)) {
-      return { success: false, message: "Không thể lưu trạng thái thanh toán." };
-    }
-    return {
-      success: true,
-      order,
-      message: `Đã xác nhận thanh toán (DEMO) cho đơn ${order.id} và cập nhật tồn kho.`
-    };
-  }
-
-  function markPaymentFailedDemo(orderId, reason) {
-    const check = assertAdmin();
-    if (!check.allowed) return { success: false, message: check.message };
-
-    const storage = global.LaptopStoreStorage;
-    const admin = global.LaptopStoreAuth.getCurrentUser();
-    const orders = storage.getOrders();
-    const idx = orders.findIndex((o) => o.id === orderId);
-    if (idx === -1) return { success: false, message: "Không tìm thấy đơn hàng." };
-
-    const order = orders[idx];
-    if (order.paymentStatus !== PAYMENT_STATUS.PENDING) {
-      return { success: false, message: "Chỉ có thể đánh dấu thất bại cho đơn đang Chờ thanh toán." };
-    }
-
-    const cleanReason = String(reason || "Không xác minh được giao dịch (DEMO)").trim();
-    order.paymentStatus = PAYMENT_STATUS.FAILED;
-    order.updatedAt = new Date().toISOString();
-    appendHistory(order, admin.username, "Đánh dấu thanh toán thất bại (DEMO)", `${cleanReason}. Giữ nguyên giỏ hàng và tồn kho.`);
-
-    storage.saveOrders(orders);
-    return { success: true, order, message: `Đã cập nhật đơn ${order.id} sang Thanh toán thất bại.` };
+    const revenue = validPaid.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+    return { count: validPaid.length, revenue };
   }
 
   function updateOrderStatus(orderId, nextStatus, note = "") {
@@ -574,10 +608,10 @@
     if (order.orderStatus === ORDER_STATUS.CANCELLED) {
       return { success: false, message: "Không thể cập nhật trạng thái cho đơn hàng đã hủy." };
     }
-    if (nextStatus === ORDER_STATUS.COMPLETED && order.paymentStatus !== PAYMENT_STATUS.PAID) {
+    if (nextStatus === ORDER_STATUS.COMPLETED && !isPaidStatus(order.paymentStatus)) {
       return {
         success: false,
-        message: "Chưa thể chuyển sang Đã hoàn thành khi đơn hàng chưa được xác nhận thanh toán."
+        message: "Chưa thể chuyển sang Đã hoàn thành khi đơn hàng chưa hoàn tất thanh toán DEMO."
       };
     }
 
@@ -589,7 +623,7 @@
       order,
       admin.username,
       `Cập nhật trạng thái: ${prevLabel} → ${nextLabel}`,
-      note || "Admin cập nhật tiến độ xử lý đơn hàng."
+      note || "Admin cập nhật tiến độ giao hàng."
     );
 
     storage.saveOrders(orders);
@@ -615,7 +649,7 @@
       return { success: false, message: "Đơn hàng đã ở trạng thái Đã hủy." };
     }
 
-    if (order.paymentStatus === PAYMENT_STATUS.PAID && markRefundedDemo && String(refundNote || "").trim().length < 5) {
+    if (isPaidStatus(order.paymentStatus) && markRefundedDemo && String(refundNote || "").trim().length < 5) {
       return { success: false, message: "Vui lòng nhập ghi chú hoàn tiền DEMO (tối thiểu 5 ký tự)." };
     }
 
@@ -647,7 +681,7 @@
 
     if (order.paymentStatus === PAYMENT_STATUS.PENDING) {
       order.paymentStatus = PAYMENT_STATUS.FAILED;
-    } else if (order.paymentStatus === PAYMENT_STATUS.PAID && markRefundedDemo) {
+    } else if (isPaidStatus(order.paymentStatus) && markRefundedDemo) {
       order.paymentStatus = PAYMENT_STATUS.REFUNDED;
       order.refundedAt = now;
       order.refundNote = String(refundNote).trim();
@@ -657,7 +691,7 @@
       order,
       admin.username,
       "Admin hủy đơn hàng",
-      `${order.cancelReason}.${restoredNote}${markRefundedDemo ? " Ghi nhận hoàn tiền thủ công (DEMO): " + order.refundNote : ""}`
+      `${order.cancelReason}.${restoredNote}${markRefundedDemo ? " Ghi nhận hoàn tiền DEMO: " + order.refundNote : ""}`
     );
 
     storage.saveOrders(orders);
@@ -684,6 +718,7 @@
     const label = PAYMENT_STATUS_LABELS[status] || status;
     const clsMap = {
       PENDING: "status-warning",
+      PAID_DEMO: "status-success",
       PAID: "status-success",
       FAILED: "status-error",
       REFUNDED: "status-info"
@@ -698,19 +733,23 @@
     ORDER_STATUS_LABELS,
     PAYMENT_STATUS_LABELS,
     PAYMENT_METHOD_LABELS,
+    isPaidStatus,
     generateIdempotencyKey,
+    generateDemoQrToken,
+    generateDemoTransactionId,
     generateOrderId,
     validateCustomerInfo,
-    buildVietQrInfo,
+    generateDemoQrSvg,
+    buildDemoPaymentInfo,
     createOrder,
+    regenerateDemoQr,
     getMyOrders,
     getOrderByIdForCurrentUser,
-    reportCustomerTransfer,
+    confirmPaymentByBuyerDemo,
     cancelPaymentByCustomer,
     getAllOrders,
     queryOrders,
-    confirmPaymentDemo,
-    markPaymentFailedDemo,
+    getValidPaidOrdersSummary,
     updateOrderStatus,
     cancelOrder,
     getOrderStatusBadgeHtml,

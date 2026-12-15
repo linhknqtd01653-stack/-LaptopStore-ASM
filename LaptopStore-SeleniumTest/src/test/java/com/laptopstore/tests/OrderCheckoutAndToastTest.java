@@ -12,6 +12,7 @@ import com.laptopstore.pages.RegisterPage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
 import org.openqa.selenium.JavascriptExecutor;
 
@@ -19,7 +20,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("Selenium Test - Checkout VietQR DEMO, Quản lý Đơn hàng & Toast Notification")
+@DisplayName("Selenium Test - Thanh toán VietQR DEMO động, Tự động PAID_DEMO, Đơn hàng & Toast")
 class OrderCheckoutAndToastTest extends BaseTest {
 
     @Test
@@ -58,8 +59,8 @@ class OrderCheckoutAndToastTest extends BaseTest {
     }
 
     @Test
-    @DisplayName("ORD-02: Thanh toán thiếu thông tin bị chặn và VietQR DEMO không tự đánh dấu Đã thanh toán")
-    void checkoutValidationAndHonestVietQrDemoBehavior() {
+    @DisplayName("ORD-02: Validate Checkout, tạo mã QR DEMO riêng thay đổi theo đơn/phiên và hộp xác nhận trước khi PAID_DEMO")
+    void checkoutValidationDynamicDemoQrAndConfirmationDialog() {
         navigateTo("/login.html");
         new LoginPage(driver).loginExpectingRedirect("user01", "User@1234", "index.html");
 
@@ -67,8 +68,7 @@ class OrderCheckoutAndToastTest extends BaseTest {
         new ProductPage(driver).addToCart("LP003");
 
         navigateTo("/cart.html");
-        CartPage cartPage = new CartPage(driver);
-        cartPage.proceedToCheckout();
+        new CartPage(driver).proceedToCheckout();
 
         CheckoutPage checkoutPage = new CheckoutPage(driver);
         assertTrue(checkoutPage.isFormDisplayed());
@@ -79,19 +79,29 @@ class OrderCheckoutAndToastTest extends BaseTest {
         assertTrue(checkoutPage.getAlertMessage().contains("số điện thoại"));
         assertTrue(checkoutPage.hasToastContaining("số điện thoại"));
 
-        // Nhập đủ thông tin và đặt đơn qua VietQR DEMO
+        // Đặt đơn qua VietQR DEMO -> hiển thị mã QR SVG động riêng cho đơn hàng
         checkoutPage.fillCustomerInfo("Nguyễn Văn An", "0912345678", "Số 1 Trịnh Văn Bô, Nam Từ Liêm, Hà Nội", "Giao giờ hành chính");
         checkoutPage.submitOrder();
 
         assertTrue(checkoutPage.isQrPanelDisplayed());
+        assertTrue(checkoutPage.isDemoQrSvgDisplayed());
         String orderId = checkoutPage.getQrOrderId();
-        assertTrue(orderId.matches("ORD-\\d{8}-001"), "Mã đơn phải đúng định dạng ORD-YYYYMMDD-001");
-        assertEquals("LAPTOPSTORE " + orderId, checkoutPage.getQrTransferContent());
-        assertTrue(checkoutPage.getQrBankName().contains("Chưa cấu hình"));
-        assertTrue(checkoutPage.isQrUnconfiguredPlaceholderDisplayed());
+        assertTrue(orderId.matches("ORD-\\d{8}-001"));
+        assertTrue(checkoutPage.getQrDemoBannerText().contains("THANH TOÁN DEMO"));
+        assertTrue(checkoutPage.getQrItemsText().contains("HP Spectre x360 14"));
 
-        // Bấm "Tôi đã chuyển khoản" -> vẫn Chờ thanh toán, chưa xóa giỏ hàng
-        checkoutPage.clickReportTransfer();
+        // Tạo lại mã QR DEMO -> QR SVG & token phải thay đổi, không dùng 1 ảnh cố định
+        String firstToken = checkoutPage.getQrTokenCode();
+        String firstSvg = checkoutPage.getDemoQrSvgMarkup();
+        checkoutPage.regenerateDemoQr();
+        String secondToken = checkoutPage.getQrTokenCode();
+        String secondSvg = checkoutPage.getDemoQrSvgMarkup();
+        assertNotEquals(firstToken, secondToken);
+        assertNotEquals(firstSvg, secondSvg);
+
+        // Bấm "Đã thanh toán" -> mở hộp xác nhận; bấm "Xem lại" thì vẫn Chờ thanh toán & giữ nguyên giỏ
+        checkoutPage.openConfirmPaidModal();
+        checkoutPage.cancelConfirmPaidModal();
         assertTrue(checkoutPage.getQrBadgesText().contains("Chờ thanh toán"));
         assertEquals(1, checkoutPage.getCartBadgeCount());
     }
@@ -123,8 +133,8 @@ class OrderCheckoutAndToastTest extends BaseTest {
 
     @Test
     @Tag("smoke")
-    @DisplayName("ORD-04: Luồng E2E hoàn chỉnh - Đặt đơn, Admin xác nhận thanh toán DEMO, trừ kho, xóa giỏ và xem Order Success")
-    void fullCheckoutAdminConfirmPaymentDeductsStockAndClearsCart() {
+    @DisplayName("ORD-04: E2E Tự động PAID_DEMO & PROCESSING khi khách bấm Đã thanh toán, trừ kho, xóa giỏ và Admin thấy ngay")
+    void fullBuyerSelfConfirmPaidDemoFlowUpdatesOrderStockCartAndAdmin() {
         // 1. User đặt đơn LP003 (stock ban đầu = 3)
         navigateTo("/login.html");
         new LoginPage(driver).loginExpectingRedirect("user01", "User@1234", "index.html");
@@ -141,55 +151,55 @@ class OrderCheckoutAndToastTest extends BaseTest {
         assertTrue(checkoutPage.isQrPanelDisplayed());
         String orderId = checkoutPage.getQrOrderId();
 
-        // Chưa xác nhận thanh toán -> giỏ hàng vẫn còn 1
-        assertEquals(1, checkoutPage.getCartBadgeCount());
+        // 2. Khách bấm "Đã thanh toán" + xác nhận trong modal -> chuyển thẳng sang order-success.html
+        checkoutPage.confirmPaidDemoAndRedirect();
 
-        // 2. Đăng xuất -> Admin đăng nhập xác nhận thanh toán DEMO
-        checkoutPage.logoutIfPresent();
-        new LoginPage(driver).loginExpectingRedirect("admin", "Admin@123", "admin.html");
-
-        AdminProductPage adminPage = new AdminProductPage(driver);
-        adminPage.switchToOrdersTab();
-        assertTrue(adminPage.getOrderRowText(orderId).contains("Chờ thanh toán"));
-
-        adminPage.openOrderDetail(orderId);
-        adminPage.confirmPaymentDemo("VCB FT261215001");
-        assertTrue(adminPage.hasToastContaining("Đã xác nhận thanh toán"));
-
-        adminPage.updateOrderStatus("PROCESSING", "Đang đóng gói sản phẩm");
-        adminPage.closeOrderModal();
-        assertTrue(adminPage.getOrderRowText(orderId).contains("Đã thanh toán"));
-        assertTrue(adminPage.getOrderRowText(orderId).contains("Đang xử lý"));
-
-        // Kiểm tra tồn kho LP003 đã giảm từ 3 -> 2 và giỏ hàng về 0
-        adminPage.switchToProductsTab();
-        assertTrue(adminPage.getRowText("LP003").contains("2"));
-        assertEquals(0, adminPage.getCartBadgeCount());
-
-        // 3. Khách đăng nhập lại xem "Đơn hàng của tôi" và trang Xác nhận thành công
-        adminPage.logoutIfPresent();
-        new LoginPage(driver).loginExpectingRedirect("user01", "User@1234", "index.html");
-
-        navigateTo("/orders.html");
-        OrdersPage ordersPage = new OrdersPage(driver);
-        assertTrue(ordersPage.hasOrder(orderId));
-        assertTrue(ordersPage.getOrderRowText(orderId).contains("Đã thanh toán"));
-
-        navigateTo("/order-success.html?id=" + orderId);
         OrderSuccessPage successPage = new OrderSuccessPage(driver);
         assertAll(
                 () -> assertTrue(successPage.isSuccessCardDisplayed()),
+                () -> assertTrue(successPage.hasToastContaining("Thanh toán DEMO thành công")),
                 () -> assertEquals("Đặt hàng thành công!", successPage.getHeadingText()),
                 () -> assertEquals(orderId, successPage.getOrderIdText()),
-                () -> assertTrue(successPage.getCustomerText().contains("Nguyễn Văn An")),
-                () -> assertTrue(successPage.getBadgesText().contains("Đã thanh toán"))
+                () -> assertTrue(successPage.getBadgesText().contains("Đã thanh toán DEMO")),
+                () -> assertTrue(successPage.getBadgesText().contains("Đang xử lý")),
+                () -> assertEquals(0, successPage.getCartBadgeCount()),
+                () -> assertTrue(driver.findElement(By.id("so-txn-info")).getText().contains("TXN-DEMO-"))
         );
+
+        // 3. Trang "Đơn hàng của tôi" cập nhật ngay lập tức
+        navigateTo("/orders.html");
+        OrdersPage ordersPage = new OrdersPage(driver);
+        assertTrue(ordersPage.hasOrder(orderId));
+        assertTrue(ordersPage.getOrderRowText(orderId).contains("Đã thanh toán DEMO"));
+        assertTrue(ordersPage.getOrderRowText(orderId).contains("Đang xử lý"));
+        ordersPage.openOrderDetailModal(orderId);
+        assertTrue(ordersPage.getDetailModalText().contains("TXN-DEMO-"));
+        ordersPage.closeOrderDetailModal();
+
+        // 4. Admin đăng nhập thấy đơn PAID_DEMO + PROCESSING ngay (không cần duyệt thủ công), kho LP003 3 -> 2
+        ordersPage.logoutIfPresent();
+        new LoginPage(driver).loginExpectingRedirect("admin", "Admin@123", "admin.html");
+
+        AdminProductPage adminPage = new AdminProductPage(driver);
+        assertTrue(adminPage.getRowText("LP003").contains("2"));
+
+        adminPage.switchToOrdersTab();
+        assertEquals("1", adminPage.getOrderPaidStatText());
+        assertFalse(adminPage.getOrderRevenueStatText().equals("0 ₫"));
+        assertTrue(adminPage.getOrderRowText(orderId).contains("Đã thanh toán DEMO"));
+        assertTrue(adminPage.getOrderRowText(orderId).contains("Đang xử lý"));
+
+        adminPage.openOrderDetail(orderId);
+        assertFalse(adminPage.hasManualPaymentConfirmButtonInModal(), "Không còn nút duyệt thanh toán thủ công của Admin");
+        adminPage.updateOrderStatus("SHIPPING", "Đã bàn giao đơn vị vận chuyển");
+        adminPage.closeOrderModal();
+        assertTrue(adminPage.getOrderRowText(orderId).contains("Đang giao hàng"));
     }
 
     @Test
-    @DisplayName("ORD-05: Phân quyền cô lập đơn hàng giữa khách hàng khác nhau & Hoàn tồn kho khi Admin hủy đơn đã thanh toán")
-    void orderIsolationAndStockRestoreOnAdminCancel() {
-        // user01 tạo đơn LP003
+    @DisplayName("ORD-05: Admin tự mua hàng được, cô lập đơn User khác & Hủy đơn hoàn tồn kho / trừ khỏi doanh thu")
+    void adminSelfPurchaseOrderIsolationAndCancelRestoresStock() {
+        // 1. User user01 đặt và thanh toán LP003 (3 -> 2)
         navigateTo("/login.html");
         new LoginPage(driver).loginExpectingRedirect("user01", "User@1234", "index.html");
         navigateTo("/products.html");
@@ -199,38 +209,51 @@ class OrderCheckoutAndToastTest extends BaseTest {
         CheckoutPage checkoutPage = new CheckoutPage(driver);
         checkoutPage.fillCustomerInfo("Nguyễn Văn An", "0912345678", "Số 1 Trịnh Văn Bô, Nam Từ Liêm, Hà Nội", "");
         checkoutPage.submitOrder();
-        String orderId = checkoutPage.getQrOrderId();
-        checkoutPage.logoutIfPresent();
+        String userOrderId = checkoutPage.getQrOrderId();
+        checkoutPage.confirmPaidDemoAndRedirect();
+        new OrderSuccessPage(driver).logoutIfPresent();
 
-        // Đăng ký tài khoản thứ 2 (user02) -> không được xem đơn của user01
+        // 2. Đăng ký user02 -> bị chặn xem đơn của user01
         navigateTo("/register.html");
         RegisterPage regPage = new RegisterPage(driver);
         regPage.register("Trần Thị Bình", "user02@laptopstore.vn", "user02", "User@1234", "User@1234");
         assertTrue(regPage.isSuccessAlert());
-
         navigateTo("/login.html");
         new LoginPage(driver).loginExpectingRedirect("user02", "User@1234", "index.html");
-
         navigateTo("/orders.html");
         assertTrue(new OrdersPage(driver).isEmptyDisplayed());
-
-        navigateTo("/order-success.html?id=" + orderId);
+        navigateTo("/order-success.html?id=" + userOrderId);
         OrderSuccessPage deniedPage = new OrderSuccessPage(driver);
         assertTrue(deniedPage.isDeniedDisplayed());
-        assertTrue(deniedPage.getDeniedMessage().contains("không có quyền"));
-
-        // Admin xác nhận thanh toán (3 -> 2) rồi hủy đơn -> hoàn tồn kho (2 -> 3)
         deniedPage.logoutIfPresent();
+
+        // 3. Admin tự mua LP001 (stock 5 -> 4), rồi hủy đơn của user01 để hoàn kho LP003 (2 -> 3)
         new LoginPage(driver).loginExpectingRedirect("admin", "Admin@123", "admin.html");
+        navigateTo("/products.html");
+        new ProductPage(driver).addToCart("LP001");
+        navigateTo("/cart.html");
+        new CartPage(driver).proceedToCheckout();
+        CheckoutPage adminCheckout = new CheckoutPage(driver);
+        adminCheckout.fillCustomerInfo("Quản trị viên Hệ thống", "0988888888", "FPT Polytechnic Hà Nội", "");
+        adminCheckout.submitOrder();
+        String adminOrderId = adminCheckout.getQrOrderId();
+        adminCheckout.confirmPaidDemoAndRedirect();
+        assertEquals(0, new OrderSuccessPage(driver).getCartBadgeCount());
+
+        navigateTo("/admin.html?tab=orders");
         AdminProductPage adminPage = new AdminProductPage(driver);
-        adminPage.switchToOrdersTab();
-        adminPage.openOrderDetail(orderId);
-        adminPage.confirmPaymentDemo("VCB FT261215888");
+        assertTrue(adminPage.getOrderRowText(adminOrderId).contains("Đã thanh toán DEMO"));
+        assertEquals("2", adminPage.getOrderPaidStatText());
+
+        adminPage.openOrderDetail(userOrderId);
         adminPage.cancelOrder("Khách đổi ý trước khi giao");
         adminPage.closeOrderModal();
 
+        // Chỉ còn 1 đơn hợp lệ (adminOrderId) trong thống kê doanh thu; LP003 hoàn về 3, LP001 còn 4
+        assertEquals("1", adminPage.getOrderPaidStatText());
         adminPage.switchToProductsTab();
         assertTrue(adminPage.getRowText("LP003").contains("3"));
+        assertTrue(adminPage.getRowText("LP001").contains("4"));
     }
 
     @Test

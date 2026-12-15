@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Laptop Store - Xác nhận đơn hàng</title>
+  <title>Laptop Store - Xác nhận đặt hàng thành công (DEMO)</title>
   <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -28,7 +28,7 @@
           </svg>
         </div>
         <h1 id="success-heading" style="font-size: 28px; margin-bottom: 8px;">Đặt hàng thành công!</h1>
-        <p id="success-subtitle" style="color: var(--text-muted);">Cảm ơn bạn đã tin tưởng mua sắm tại Laptop Store.</p>
+        <p id="success-subtitle" style="color: var(--text-muted);">Cảm ơn bạn đã mua sắm tại Laptop Store.</p>
         <div id="success-badges" style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px;"></div>
       </div>
 
@@ -40,8 +40,8 @@
           <strong id="so-order-id" style="font-size: 16px;">—</strong>
         </div>
         <div class="order-meta-box">
-          <div style="color: var(--text-muted); font-size: 12.5px;">Thời gian đặt hàng</div>
-          <strong id="so-created-at">—</strong>
+          <div style="color: var(--text-muted); font-size: 12.5px;">Mã giao dịch DEMO &amp; Thời gian xác nhận</div>
+          <strong id="so-txn-info">—</strong>
         </div>
         <div class="order-meta-box">
           <div style="color: var(--text-muted); font-size: 12.5px;">Khách hàng &amp; Liên hệ</div>
@@ -79,7 +79,7 @@
       <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
         <a id="btn-continue-shopping" href="products.html" class="btn btn-primary">Tiếp tục mua sắm</a>
         <a id="btn-view-my-orders" href="orders.html" class="btn btn-outline">Xem đơn hàng của tôi</a>
-        <a id="btn-open-qr" href="#" class="btn btn-secondary" style="display: none;">Mở trang thanh toán VietQR</a>
+        <a id="btn-open-qr" href="#" class="btn btn-secondary" style="display: none;">Quay lại thanh toán DEMO</a>
       </div>
     </section>
   </main>
@@ -120,10 +120,12 @@
       const demoAlert = document.getElementById("success-demo-alert");
       const qrBtn = document.getElementById("btn-open-qr");
 
-      if (order.paymentStatus === "PAID") {
+      if (LaptopStoreOrders.isPaidStatus(order.paymentStatus)) {
         iconWrap.className = "success-icon-circle";
         heading.textContent = "Đặt hàng thành công!";
-        subtitle.textContent = `Thanh toán đã được xác nhận (${order.paymentVerificationMode || "DEMO"}). Đơn hàng đang được chuẩn bị.`;
+        subtitle.textContent = "Đơn hàng đã hoàn tất xác nhận THANH TOÁN DEMO và chuyển sang trạng thái Đang xử lý.";
+        demoAlert.style.display = "block";
+        demoAlert.innerHTML = `<strong>CHẾ ĐỘ THANH TOÁN DEMO:</strong> Trạng thái <strong>Đã thanh toán DEMO</strong> được ghi nhận từ xác nhận mô phỏng cho bài tập (không phải xác nhận tiền về ngân hàng thật).`;
       } else if (order.paymentStatus === "FAILED" || order.orderStatus === "CANCELLED") {
         iconWrap.className = "success-icon-circle failed";
         iconWrap.innerHTML = `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 6-12 12"/><path d="m6 6 12 12"/></svg>`;
@@ -132,14 +134,10 @@
       } else {
         iconWrap.className = "success-icon-circle pending";
         iconWrap.innerHTML = `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`;
-        heading.textContent = "Đã tiếp nhận đơn hàng (Chờ xác nhận thanh toán)";
-        subtitle.textContent = "Đơn hàng đang chờ xác nhận thanh toán trong chế độ DEMO. Giỏ hàng và tồn kho chỉ cập nhật sau khi thanh toán thành công.";
-        demoAlert.style.display = "block";
-        demoAlert.innerHTML = `<strong>Chế độ DEMO:</strong> Chưa có xác nhận giao dịch từ ngân hàng/đơn vị vận chuyển. Admin cần đối soát thủ công trong trang Quản trị để chuyển trạng thái sang <strong>Đã thanh toán</strong>.`;
-        if (order.paymentMethod === "VIETQR") {
-          qrBtn.style.display = "inline-flex";
-          qrBtn.href = `checkout.html?orderId=${encodeURIComponent(order.id)}`;
-        }
+        heading.textContent = "Đơn hàng đang chờ hoàn tất thanh toán (DEMO)";
+        subtitle.textContent = "Giỏ hàng và tồn kho vẫn được giữ nguyên cho đến khi bạn xác nhận Đã thanh toán DEMO.";
+        qrBtn.style.display = "inline-flex";
+        qrBtn.href = `checkout.html?orderId=${encodeURIComponent(order.id)}`;
       }
 
       document.getElementById("success-badges").innerHTML =
@@ -148,7 +146,9 @@
         LaptopStoreOrders.getOrderStatusBadgeHtml(order.orderStatus);
 
       document.getElementById("so-order-id").textContent = order.id;
-      document.getElementById("so-created-at").textContent = LaptopStoreStorage.formatDateTime(order.createdAt);
+      document.getElementById("so-txn-info").textContent = order.demoTransactionId
+        ? `${order.demoTransactionId} (${LaptopStoreStorage.formatDateTime(order.paidAt)})`
+        : `Chưa thanh toán (Tạo lúc ${LaptopStoreStorage.formatDateTime(order.createdAt)})`;
       document.getElementById("so-customer").textContent = `${order.customerName} (${order.customerPhone})`;
       document.getElementById("so-address").textContent = order.shippingAddress;
       document.getElementById("so-method").textContent = LaptopStoreOrders.PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod;
