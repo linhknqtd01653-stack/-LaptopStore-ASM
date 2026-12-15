@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laptop Store - Quản lý sản phẩm (Admin)</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <section id="admin-access-denied" class="card" style="display: none; max-width: 560px; margin: 40px auto; text-align: center;">
+      <h2 style="color: var(--error); margin-bottom: 10px;">Truy cập bị từ chối</h2>
+      <p id="access-denied-message" style="margin-bottom: 20px;">Bạn không có quyền truy cập trang quản trị.</p>
+      <a href="login.html" class="btn btn-primary">Đăng nhập tài khoản Admin</a>
+      <a href="index.html" class="btn btn-outline" style="margin-left: 8px;">Về trang chủ</a>
+    </section>
+
+    <section id="admin-panel" style="display: none;">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Quản lý sản phẩm Laptop (CRUD)</h1>
+          <p class="section-subtitle">Bảng điều khiển quản trị kho hàng — giới hạn tối đa 8 sản phẩm</p>
+        </div>
+        <button id="btn-reset-data" type="button" class="btn btn-secondary">Khôi phục dữ liệu mẫu</button>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Số sản phẩm hiện có / Giới hạn</div>
+          <div id="admin-product-count" class="stat-value">0 / 8</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tổng số lượng tồn kho</div>
+          <div id="admin-total-stock" class="stat-value">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tổng giá trị tồn kho</div>
+          <div id="admin-total-value" class="stat-value" style="font-size: 22px;">0 ₫</div>
+        </div>
+      </div>
+
+      <div id="admin-alert" class="alert" role="alert"></div>
+
+      <div class="card" style="margin-bottom: 28px;">
+        <h2 id="form-title" style="font-size: 18px; margin-bottom: 16px;">Thêm sản phẩm mới</h2>
+        <form id="product-form" novalidate>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="prod-id">Mã sản phẩm *</label>
+              <input id="prod-id" type="text" class="form-control" placeholder="Ví dụ: LP008" />
+            </div>
+            <div class="form-group">
+              <label for="prod-name">Tên laptop *</label>
+              <input id="prod-name" type="text" class="form-control" placeholder="Ví dụ: ASUS Zenbook 14 OLED" />
+            </div>
+            <div class="form-group">
+              <label for="prod-brand">Thương hiệu *</label>
+              <select id="prod-brand" class="form-control">
+                <option value="ASUS">ASUS</option>
+                <option value="Dell">Dell</option>
+                <option value="HP">HP</option>
+                <option value="Lenovo">Lenovo</option>
+                <option value="Acer">Acer</option>
+                <option value="MSI">MSI</option>
+                <option value="MacBook">MacBook</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="prod-price">Giá bán (VND) *</label>
+              <input id="prod-price" type="number" class="form-control" placeholder="Ví dụ: 25990000" />
+            </div>
+            <div class="form-group">
+              <label for="prod-stock">Số lượng tồn kho *</label>
+              <input id="prod-stock" type="number" class="form-control" placeholder="Ví dụ: 5" />
+            </div>
+            <div class="form-group">
+              <label for="prod-image">Đường dẫn hình ảnh</label>
+              <input id="prod-image" type="text" class="form-control" list="preset-images" value="assets/laptop-default.jpg" />
+              <datalist id="preset-images">
+                <option value="assets/laptop-default.jpg">
+                <option value="assets/asus-rog.jpg">
+                <option value="assets/dell-xps.jpg">
+                <option value="assets/hp-spectre.jpg">
+                <option value="assets/lenovo-thinkpad.jpg">
+                <option value="assets/acer-nitro.jpg">
+                <option value="assets/msi-katana.jpg">
+                <option value="assets/macbook-pro.jpg">
+              </datalist>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="prod-specs">Cấu hình</label>
+            <input id="prod-specs" type="text" class="form-control" placeholder="CPU | RAM | SSD | GPU | Màn hình" />
+          </div>
+
+          <div class="form-group">
+            <label for="prod-desc">Mô tả</label>
+            <textarea id="prod-desc" rows="2" class="form-control" placeholder="Mô tả chi tiết sản phẩm..."></textarea>
+          </div>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button id="btn-save-product" type="submit" class="btn btn-primary">Thêm sản phẩm</button>
+            <button id="btn-cancel-edit" type="button" class="btn btn-secondary" style="display: none;">Hủy chỉnh sửa</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-header" style="margin-bottom: 16px;">
+          <h2 style="font-size: 18px;">Danh sách sản phẩm hiện tại</h2>
+          <div class="admin-toolbar">
+            <input id="admin-search-input" type="text" class="form-control" style="width: 240px;" placeholder="Tìm theo tên hoặc mã SP..." />
+            <select id="admin-brand-filter" class="form-control" style="width: 180px;" aria-label="Lọc thương hiệu trong Admin">
+              <option value="ALL">Tất cả hãng</option>
+              <option value="ASUS">ASUS</option>
+              <option value="Dell">Dell</option>
+              <option value="HP">HP</option>
+              <option value="Lenovo">Lenovo</option>
+              <option value="Acer">Acer</option>
+              <option value="MSI">MSI</option>
+              <option value="MacBook">MacBook</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Ảnh</th>
+                <th>Mã SP</th>
+                <th>Tên Laptop</th>
+                <th>Thương hiệu</th>
+                <th>Giá bán</th>
+                <th>Tồn kho</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="admin-product-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Custom Confirm Modal -->
+  <div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 style="margin-bottom: 8px;">Xác nhận xóa sản phẩm</h3>
+      <p id="delete-modal-text">Bạn có chắc chắn muốn xóa sản phẩm này?</p>
+      <div class="modal-actions">
+        <button id="btn-cancel-delete" type="button" class="btn btn-secondary">Hủy</button>
+        <button id="btn-confirm-delete" type="button" class="btn btn-danger">Xác nhận xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      LaptopStoreUI.renderHeader("admin");
+      LaptopStoreUI.renderFooter();
+
+      const accessDeniedEl = document.getElementById("admin-access-denied");
+      const adminPanelEl = document.getElementById("admin-panel");
+
+      if (!LaptopStoreAuth.isAdmin()) {
+        accessDeniedEl.style.display = "block";
+        adminPanelEl.style.display = "none";
+        return;
+      }
+
+      adminPanelEl.style.display = "block";
+
+      let editingId = null;
+      let pendingDeleteId = null;
+
+      const form = document.getElementById("product-form");
+      const formTitle = document.getElementById("form-title");
+      const idInput = document.getElementById("prod-id");
+      const nameInput = document.getElementById("prod-name");
+      const brandInput = document.getElementById("prod-brand");
+      const priceInput = document.getElementById("prod-price");
+      const stockInput = document.getElementById("prod-stock");
+      const imageInput = document.getElementById("prod-image");
+      const specsInput = document.getElementById("prod-specs");
+      const descInput = document.getElementById("prod-desc");
+      const saveBtn = document.getElementById("btn-save-product");
+      const cancelEditBtn = document.getElementById("btn-cancel-edit");
+      const searchInput = document.getElementById("admin-search-input");
+      const brandFilter = document.getElementById("admin-brand-filter");
+      const tbody = document.getElementById("admin-product-tbody");
+      const deleteModal = document.getElementById("delete-modal");
+
+      function resetFormMode() {
+        editingId = null;
+        form.reset();
+        imageInput.value = "assets/laptop-default.jpg";
+        idInput.readOnly = false;
+        formTitle.textContent = "Thêm sản phẩm mới";
+        saveBtn.textContent = "Thêm sản phẩm";
+        cancelEditBtn.style.display = "none";
+      }
+
+      function renderAdminTable() {
+        const all = LaptopStoreProducts.getAllProducts();
+        const filtered = LaptopStoreProducts.queryProducts({
+          search: searchInput.value,
+          brand: brandFilter.value
+        });
+
+        document.getElementById("admin-product-count").textContent = `${all.length} / 8`;
+        const totalStock = all.reduce((sum, p) => sum + Number(p.stock || 0), 0);
+        document.getElementById("admin-total-stock").textContent = String(totalStock);
+        const totalValue = all.reduce((sum, p) => sum + Number(p.price || 0) * Number(p.stock || 0), 0);
+        document.getElementById("admin-total-value").textContent = LaptopStoreStorage.formatCurrency(totalValue);
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align: center;">Không có sản phẩm nào phù hợp.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map(
+            (p) => `
+          <tr data-product-id="${LaptopStoreUI.escapeHtml(p.id)}">
+            <td>
+              <img class="table-thumb" src="${LaptopStoreUI.escapeHtml(p.image)}" onerror="this.onerror=null;this.src='assets/laptop-default.jpg';" alt="${LaptopStoreUI.escapeHtml(p.name)}" />
+            </td>
+            <td><strong>${LaptopStoreUI.escapeHtml(p.id)}</strong></td>
+            <td>${LaptopStoreUI.escapeHtml(p.name)}</td>
+            <td><span class="brand-badge">${LaptopStoreUI.escapeHtml(p.brand)}</span></td>
+            <td><strong>${LaptopStoreStorage.formatCurrency(p.price)}</strong></td>
+            <td>
+              <span class="stock-pill ${p.stock > 0 ? "in-stock" : "out-stock"}">${p.stock}</span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn btn-outline btn-sm btn-edit" data-id="${LaptopStoreUI.escapeHtml(p.id)}">Sửa</button>
+                <button type="button" class="btn btn-danger btn-sm btn-delete" data-id="${LaptopStoreUI.escapeHtml(p.id)}">Xóa</button>
+              </div>
+            </td>
+          </tr>
+        `
+          )
+          .join("");
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const payload = {
+          id: idInput.value,
+          name: nameInput.value,
+          brand: brandInput.value,
+          price: priceInput.value,
+          stock: stockInput.value,
+          image: imageInput.value,
+          specs: specsInput.value,
+          description: descInput.value
+        };
+
+        const res = editingId
+          ? LaptopStoreProducts.updateProduct({ ...payload, id: editingId })
+          : LaptopStoreProducts.addProduct(payload);
+
+        LaptopStoreUI.showAlert("admin-alert", res.message, res.success ? "success" : "error");
+        if (res.success) {
+          resetFormMode();
+          renderAdminTable();
+        }
+      });
+
+      cancelEditBtn.addEventListener("click", () => {
+        resetFormMode();
+        LaptopStoreUI.hideAlert("admin-alert");
+      });
+
+      searchInput.addEventListener("input", renderAdminTable);
+      brandFilter.addEventListener("change", renderAdminTable);
+
+      tbody.addEventListener("click", (e) => {
+        const editBtn = e.target.closest(".btn-edit");
+        if (editBtn) {
+          const p = LaptopStoreProducts.getProductById(editBtn.dataset.id);
+          if (!p) return;
+          editingId = p.id;
+          idInput.value = p.id;
+          idInput.readOnly = true;
+          nameInput.value = p.name;
+          brandInput.value = p.brand;
+          priceInput.value = p.price;
+          stockInput.value = p.stock;
+          imageInput.value = p.image;
+          specsInput.value = p.specs;
+          descInput.value = p.description;
+          formTitle.textContent = `Chỉnh sửa sản phẩm: ${p.id}`;
+          saveBtn.textContent = "Lưu thay đổi";
+          cancelEditBtn.style.display = "inline-flex";
+          LaptopStoreUI.hideAlert("admin-alert");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+
+        const deleteBtn = e.target.closest(".btn-delete");
+        if (deleteBtn) {
+          pendingDeleteId = deleteBtn.dataset.id;
+          const p = LaptopStoreProducts.getProductById(pendingDeleteId);
+          document.getElementById("delete-modal-text").textContent = p
+            ? `Bạn có chắc chắn muốn xóa laptop "${p.name}" (${p.id})?`
+            : "Bạn có chắc chắn muốn xóa sản phẩm này?";
+          deleteModal.classList.add("open");
+        }
+      });
+
+      document.getElementById("btn-cancel-delete").addEventListener("click", () => {
+        pendingDeleteId = null;
+        deleteModal.classList.remove("open");
+      });
+
+      document.getElementById("btn-confirm-delete").addEventListener("click", () => {
+        if (!pendingDeleteId) return;
+        const res = LaptopStoreProducts.deleteProduct(pendingDeleteId);
+        deleteModal.classList.remove("open");
+        pendingDeleteId = null;
+        LaptopStoreUI.showAlert("admin-alert", res.message, res.success ? "success" : "error");
+        LaptopStoreUI.updateCartBadge();
+        resetFormMode();
+        renderAdminTable();
+      });
+
+      document.getElementById("btn-reset-data").addEventListener("click", () => {
+        LaptopStoreStorage.resetDemoData();
+        resetFormMode();
+        searchInput.value = "";
+        brandFilter.value = "ALL";
+        renderAdminTable();
+        LaptopStoreUI.updateCartBadge();
+        LaptopStoreUI.showAlert("admin-alert", "Đã khôi phục 7 sản phẩm mẫu ban đầu.", "success");
+      });
+
+      renderAdminTable();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CartService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">LaptopStore-UnitTest</a> &gt; <a href="index.source.html" class="el_package">com.laptopstore.service</a> &gt; <span class="el_source">CartService.java</span></div><h1>CartService.java</h1><pre class="source lang-java linenums">package com.laptopstore.service;
+
+import com.laptopstore.model.CartItem;
+import com.laptopstore.model.Product;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+
+/**
+ * Dịch vụ quản lý giỏ hàng và kiểm tra tồn kho (BR-12).
+ */
+public class CartService {
+
+    private final ProductService productService;
+<span class="fc" id="L18">    private final Map&lt;String, CartItem&gt; items = new LinkedHashMap&lt;&gt;();</span>
+
+<span class="fc" id="L20">    public CartService(ProductService productService) {</span>
+<span class="fc" id="L21">        this.productService = productService;</span>
+<span class="fc" id="L22">    }</span>
+
+    public void addToCart(String productId, int quantity) {
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (quantity &lt;= 0) {</span>
+<span class="fc" id="L26">            throw new IllegalArgumentException(&quot;Số lượng thêm phải lớn hơn 0.&quot;);</span>
+        }
+<span class="fc" id="L28">        Product product = productService.getByIdRequired(productId);</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (product.getStock() &lt;= 0) {</span>
+<span class="fc" id="L30">            throw new IllegalStateException(&quot;Sản phẩm đã hết hàng.&quot;);</span>
+        }
+
+<span class="fc" id="L33">        CartItem existing = items.get(product.getId());</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        int currentQty = existing != null ? existing.getQuantity() : 0;</span>
+<span class="fc" id="L35">        int requestedQty = currentQty + quantity;</span>
+
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (requestedQty &gt; product.getStock()) {</span>
+<span class="fc" id="L38">            throw new IllegalStateException(&quot;Số lượng vượt quá tồn kho hiện có.&quot;);</span>
+        }
+
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (existing != null) {</span>
+<span class="fc" id="L42">            existing.setQuantity(requestedQty);</span>
+        } else {
+<span class="fc" id="L44">            items.put(product.getId(), new CartItem(product, quantity));</span>
+        }
+<span class="fc" id="L46">    }</span>
+
+    public void increaseQuantity(String productId) {
+<span class="fc" id="L49">        CartItem item = getCartItemRequired(productId);</span>
+<span class="fc" id="L50">        updateQuantity(productId, item.getQuantity() + 1);</span>
+<span class="fc" id="L51">    }</span>
+
+    public void decreaseQuantity(String productId) {
+<span class="fc" id="L54">        CartItem item = getCartItemRequired(productId);</span>
+<span class="fc" id="L55">        updateQuantity(productId, item.getQuantity() - 1);</span>
+<span class="fc" id="L56">    }</span>
+
+    public void updateQuantity(String productId, int newQuantity) {
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (newQuantity &lt; 0) {</span>
+<span class="fc" id="L60">            throw new IllegalArgumentException(&quot;Số lượng không được âm.&quot;);</span>
+        }
+<span class="fc" id="L62">        CartItem item = getCartItemRequired(productId);</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (newQuantity == 0) {</span>
+<span class="fc" id="L64">            items.remove(item.getProduct().getId());</span>
+<span class="fc" id="L65">            return;</span>
+        }
+<span class="fc" id="L67">        Product freshProduct = productService.getByIdRequired(productId);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (newQuantity &gt; freshProduct.getStock()) {</span>
+<span class="fc" id="L69">            throw new IllegalStateException(&quot;Số lượng vượt quá tồn kho hiện có.&quot;);</span>
+        }
+<span class="fc" id="L71">        item.setQuantity(newQuantity);</span>
+<span class="fc" id="L72">    }</span>
+
+    public void removeFromCart(String productId) {
+<span class="pc bpc" id="L75" title="2 of 4 branches missed.">        if (productId == null || productId.isBlank()) {</span>
+<span class="nc" id="L76">            throw new IllegalArgumentException(&quot;Mã sản phẩm không được để trống.&quot;);</span>
+        }
+<span class="fc" id="L78">        String key = productId.trim().toUpperCase();</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">        if (items.remove(key) == null) {</span>
+<span class="nc" id="L80">            throw new NoSuchElementException(&quot;Sản phẩm không có trong giỏ hàng: &quot; + key);</span>
+        }
+<span class="fc" id="L82">    }</span>
+
+    public void clearCart() {
+<span class="nc" id="L85">        items.clear();</span>
+<span class="nc" id="L86">    }</span>
+
+    public List&lt;CartItem&gt; getItems() {
+<span class="fc" id="L89">        return new ArrayList&lt;&gt;(items.values());</span>
+    }
+
+    public int getTotalQuantity() {
+<span class="fc" id="L93">        return items.values().stream().mapToInt(CartItem::getQuantity).sum();</span>
+    }
+
+    public double calculateTotal() {
+<span class="fc" id="L97">        return items.values().stream().mapToDouble(CartItem::getSubtotal).sum();</span>
+    }
+
+    private CartItem getCartItemRequired(String productId) {
+<span class="pc bpc" id="L101" title="2 of 4 branches missed.">        if (productId == null || productId.isBlank()) {</span>
+<span class="nc" id="L102">            throw new IllegalArgumentException(&quot;Mã sản phẩm không được để trống.&quot;);</span>
+        }
+<span class="fc" id="L104">        String key = productId.trim().toUpperCase();</span>
+<span class="fc" id="L105">        CartItem item = items.get(key);</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        if (item == null) {</span>
+<span class="nc" id="L107">            throw new NoSuchElementException(&quot;Sản phẩm không có trong giỏ hàng: &quot; + key);</span>
+        }
+<span class="fc" id="L109">        return item;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

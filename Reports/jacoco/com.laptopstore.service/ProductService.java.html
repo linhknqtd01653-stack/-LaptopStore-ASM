@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProductService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">LaptopStore-UnitTest</a> &gt; <a href="index.source.html" class="el_package">com.laptopstore.service</a> &gt; <span class="el_source">ProductService.java</span></div><h1>ProductService.java</h1><pre class="source lang-java linenums">package com.laptopstore.service;
+
+import com.laptopstore.model.Product;
+import com.laptopstore.model.Role;
+import com.laptopstore.validation.ProductValidator;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * Dịch vụ quản lý sản phẩm Laptop Store (CRUD, tìm kiếm, lọc, sắp xếp theo BR-01..BR-07, BR-13).
+ */
+public class ProductService {
+
+<span class="fc" id="L19">    private final List&lt;Product&gt; products = new ArrayList&lt;&gt;();</span>
+    private final ProductValidator validator;
+
+    public ProductService() {
+<span class="fc" id="L23">        this(new ProductValidator(), true);</span>
+<span class="fc" id="L24">    }</span>
+
+<span class="fc" id="L26">    public ProductService(ProductValidator validator, boolean seedDefault) {</span>
+<span class="fc" id="L27">        this.validator = validator;</span>
+<span class="pc bpc" id="L28" title="1 of 2 branches missed.">        if (seedDefault) {</span>
+<span class="fc" id="L29">            seedDefaultProducts();</span>
+        }
+<span class="fc" id="L31">    }</span>
+
+    public final void seedDefaultProducts() {
+<span class="fc" id="L34">        products.clear();</span>
+<span class="fc" id="L35">        products.add(new Product(&quot;LP001&quot;, &quot;ASUS ROG Strix G16&quot;, &quot;ASUS&quot;, &quot;assets/asus-rog.svg&quot;, 32990000,</span>
+                &quot;Laptop gaming hiệu năng cao&quot;, &quot;i7-13650HX | 16GB | 512GB | RTX 4060&quot;, 5));
+<span class="fc" id="L37">        products.add(new Product(&quot;LP002&quot;, &quot;Dell XPS 13 9340&quot;, &quot;Dell&quot;, &quot;assets/dell-xps.svg&quot;, 38990000,</span>
+                &quot;Ultrabook cao cấp siêu mỏng nhẹ&quot;, &quot;Ultra 7 155H | 16GB | 1TB | 13.4\&quot; 3K&quot;, 4));
+<span class="fc" id="L39">        products.add(new Product(&quot;LP003&quot;, &quot;HP Spectre x360 14&quot;, &quot;HP&quot;, &quot;assets/hp-spectre.svg&quot;, 35490000,</span>
+                &quot;Xoay gập 360 độ OLED 2.8K&quot;, &quot;Ultra 7 155H | 16GB | 1TB | OLED&quot;, 3));
+<span class="fc" id="L41">        products.add(new Product(&quot;LP004&quot;, &quot;Lenovo ThinkPad X1 Carbon Gen 11&quot;, &quot;Lenovo&quot;, &quot;assets/lenovo-thinkpad.svg&quot;, 41990000,</span>
+                &quot;Doanh nhân bền bỉ chuẩn quân đội&quot;, &quot;i7-1365U | 16GB | 512GB&quot;, 6));
+<span class="fc" id="L43">        products.add(new Product(&quot;LP005&quot;, &quot;Acer Nitro V 15&quot;, &quot;Acer&quot;, &quot;assets/acer-nitro.svg&quot;, 21990000,</span>
+                &quot;Gaming tầm trung quốc dân&quot;, &quot;i5-13420H | 16GB | 512GB | RTX 4050&quot;, 8));
+<span class="fc" id="L45">        products.add(new Product(&quot;LP006&quot;, &quot;MSI Katana 15 B13V&quot;, &quot;MSI&quot;, &quot;assets/msi-katana.svg&quot;, 26490000,</span>
+                &quot;Gaming tản nhiệt Cooler Boost 5&quot;, &quot;i7-13620H | 16GB | 1TB | RTX 4060&quot;, 4));
+<span class="fc" id="L47">        products.add(new Product(&quot;LP007&quot;, &quot;MacBook Pro 14 M3&quot;, &quot;MacBook&quot;, &quot;assets/macbook-pro.svg&quot;, 44990000,</span>
+                &quot;Chip Apple M3 pin 22 giờ&quot;, &quot;Apple M3 | 16GB | 512GB | Liquid Retina XDR&quot;, 5));
+<span class="fc" id="L49">    }</span>
+
+    private void requireAdmin(Role actorRole) {
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (actorRole != Role.ADMIN) {</span>
+<span class="fc" id="L53">            throw new SecurityException(&quot;Bạn không có quyền truy cập trang quản trị.&quot;);</span>
+        }
+<span class="fc" id="L55">    }</span>
+
+    public Product addProduct(Product product, Role actorRole) {
+<span class="fc" id="L58">        requireAdmin(actorRole);</span>
+<span class="fc" id="L59">        validator.validateForCreate(product, products);</span>
+<span class="fc" id="L60">        Product normalized = new Product(</span>
+<span class="fc" id="L61">                product.getId().trim().toUpperCase(),</span>
+<span class="fc" id="L62">                product.getName().trim(),</span>
+<span class="fc" id="L63">                product.getBrand().trim(),</span>
+<span class="pc bpc" id="L64" title="2 of 4 branches missed.">                product.getImage() == null || product.getImage().isBlank()</span>
+<span class="nc" id="L65">                        ? &quot;assets/laptop-default.svg&quot;</span>
+<span class="fc" id="L66">                        : product.getImage().trim(),</span>
+<span class="fc" id="L67">                product.getPrice(),</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">                product.getDescription() == null ? &quot;&quot; : product.getDescription().trim(),</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">                product.getSpecs() == null ? &quot;&quot; : product.getSpecs().trim(),</span>
+<span class="fc" id="L70">                product.getStock()</span>
+        );
+<span class="fc" id="L72">        products.add(normalized);</span>
+<span class="fc" id="L73">        return normalized;</span>
+    }
+
+    public Product updateProduct(Product updatedInput, Role actorRole) {
+<span class="fc" id="L77">        requireAdmin(actorRole);</span>
+<span class="fc" id="L78">        validator.validateForUpdate(updatedInput);</span>
+<span class="fc" id="L79">        String targetId = updatedInput.getId().trim().toUpperCase();</span>
+<span class="fc" id="L80">        Product existing = findById(targetId)</span>
+<span class="pc" id="L81">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Không tìm thấy sản phẩm cần cập nhật: &quot; + targetId));</span>
+
+<span class="fc" id="L83">        existing.setName(updatedInput.getName().trim());</span>
+<span class="fc" id="L84">        existing.setBrand(updatedInput.getBrand().trim());</span>
+<span class="fc" id="L85">        existing.setPrice(updatedInput.getPrice());</span>
+<span class="fc" id="L86">        existing.setStock(updatedInput.getStock());</span>
+<span class="pc bpc" id="L87" title="2 of 4 branches missed.">        if (updatedInput.getImage() != null &amp;&amp; !updatedInput.getImage().isBlank()) {</span>
+<span class="fc" id="L88">            existing.setImage(updatedInput.getImage().trim());</span>
+        }
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">        if (updatedInput.getDescription() != null) {</span>
+<span class="fc" id="L91">            existing.setDescription(updatedInput.getDescription().trim());</span>
+        }
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        if (updatedInput.getSpecs() != null) {</span>
+<span class="fc" id="L94">            existing.setSpecs(updatedInput.getSpecs().trim());</span>
+        }
+<span class="fc" id="L96">        return existing;</span>
+    }
+
+    public void deleteProduct(String productId, Role actorRole) {
+<span class="fc" id="L100">        requireAdmin(actorRole);</span>
+<span class="pc bpc" id="L101" title="2 of 4 branches missed.">        if (productId == null || productId.trim().isEmpty()) {</span>
+<span class="nc" id="L102">            throw new IllegalArgumentException(&quot;Mã sản phẩm không được để trống.&quot;);</span>
+        }
+<span class="fc" id="L104">        String targetId = productId.trim().toUpperCase();</span>
+<span class="fc" id="L105">        boolean removed = products.removeIf(p -&gt; p.getId().equalsIgnoreCase(targetId));</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        if (!removed) {</span>
+<span class="nc" id="L107">            throw new NoSuchElementException(&quot;Không tìm thấy sản phẩm cần xóa: &quot; + targetId);</span>
+        }
+<span class="fc" id="L109">    }</span>
+
+    public Optional&lt;Product&gt; findById(String productId) {
+<span class="pc bpc" id="L112" title="2 of 4 branches missed.">        if (productId == null || productId.trim().isEmpty()) {</span>
+<span class="nc" id="L113">            return Optional.empty();</span>
+        }
+<span class="fc" id="L115">        String target = productId.trim().toUpperCase();</span>
+<span class="fc" id="L116">        return products.stream()</span>
+<span class="fc" id="L117">                .filter(p -&gt; p.getId().equalsIgnoreCase(target))</span>
+<span class="fc" id="L118">                .findFirst();</span>
+    }
+
+    public Product getByIdRequired(String productId) {
+<span class="fc" id="L122">        return findById(productId)</span>
+<span class="fc" id="L123">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Sản phẩm không tồn tại: &quot; + productId));</span>
+    }
+
+    public List&lt;Product&gt; getAllProducts() {
+<span class="fc" id="L127">        return new ArrayList&lt;&gt;(products);</span>
+    }
+
+    public List&lt;Product&gt; searchAndFilter(String keyword, String brand, String sortOrder) {
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">        String kw = keyword == null ? &quot;&quot; : keyword.trim().toLowerCase();</span>
+<span class="fc" id="L132">        List&lt;Product&gt; result = products.stream()</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">                .filter(p -&gt; kw.isEmpty()</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">                        || p.getName().toLowerCase().contains(kw)</span>
+<span class="nc bnc" id="L135" title="All 2 branches missed.">                        || p.getId().toLowerCase().contains(kw)</span>
+<span class="pc bnc" id="L136" title="All 2 branches missed.">                        || p.getBrand().toLowerCase().contains(kw))</span>
+<span class="pc bpc" id="L137" title="3 of 6 branches missed.">                .filter(p -&gt; brand == null || brand.isBlank() || &quot;ALL&quot;.equalsIgnoreCase(brand)</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">                        || p.getBrand().equalsIgnoreCase(brand.trim()))</span>
+<span class="fc" id="L139">                .collect(Collectors.toCollection(ArrayList::new));</span>
+
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">        if (&quot;price_asc&quot;.equalsIgnoreCase(sortOrder)) {</span>
+<span class="nc" id="L142">            result.sort(Comparator.comparingDouble(Product::getPrice));</span>
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">        } else if (&quot;price_desc&quot;.equalsIgnoreCase(sortOrder)) {</span>
+<span class="fc" id="L144">            result.sort(Comparator.comparingDouble(Product::getPrice).reversed());</span>
+        }
+<span class="fc" id="L146">        return result;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

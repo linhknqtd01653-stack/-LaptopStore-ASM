@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">LaptopStore-UnitTest</a> &gt; <a href="index.source.html" class="el_package">com.laptopstore.service</a> &gt; <span class="el_source">AuthService.java</span></div><h1>AuthService.java</h1><pre class="source lang-java linenums">package com.laptopstore.service;
+
+import com.laptopstore.model.Role;
+import com.laptopstore.model.User;
+import com.laptopstore.validation.AuthValidator;
+
+import java.util.NoSuchElementException;
+
+/**
+ * Dịch vụ đăng ký, đăng nhập và quản lý phiên đăng nhập (BR-08..BR-11).
+ */
+public class AuthService {
+
+    private final UserService userService;
+    private final AuthValidator validator;
+    private User currentUser;
+
+    public AuthService(UserService userService) {
+<span class="fc" id="L19">        this(userService, new AuthValidator());</span>
+<span class="fc" id="L20">    }</span>
+
+<span class="fc" id="L22">    public AuthService(UserService userService, AuthValidator validator) {</span>
+<span class="fc" id="L23">        this.userService = userService;</span>
+<span class="fc" id="L24">        this.validator = validator;</span>
+<span class="fc" id="L25">    }</span>
+
+    public User register(String fullName, String email, String username,
+                         String password, String confirmPassword) {
+<span class="fc" id="L29">        validator.validateRegistration(fullName, email, username, password, confirmPassword);</span>
+
+<span class="fc" id="L31">        String trimmedEmail = email.trim();</span>
+<span class="fc" id="L32">        String trimmedUsername = username.trim();</span>
+
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (userService.existsByEmail(trimmedEmail)) {</span>
+<span class="fc" id="L35">            throw new IllegalArgumentException(&quot;Email đã được sử dụng.&quot;);</span>
+        }
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (userService.existsByUsername(trimmedUsername)) {</span>
+<span class="fc" id="L38">            throw new IllegalArgumentException(&quot;Tên đăng nhập đã tồn tại.&quot;);</span>
+        }
+
+<span class="fc" id="L41">        String nextId = String.format(&quot;USR%03d&quot;, userService.getAllUsers().size() + 1);</span>
+<span class="fc" id="L42">        User newUser = new User(</span>
+                nextId,
+<span class="fc" id="L44">                fullName.trim(),</span>
+                trimmedEmail,
+                trimmedUsername,
+                password,
+                Role.USER
+        );
+<span class="fc" id="L50">        return userService.save(newUser);</span>
+    }
+
+    public User login(String identifier, String password) {
+<span class="fc" id="L54">        validator.validateLogin(identifier, password);</span>
+<span class="fc" id="L55">        User user = userService.findByUsernameOrEmail(identifier)</span>
+<span class="fc" id="L56">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Tài khoản không tồn tại.&quot;));</span>
+
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (!user.getPassword().equals(password)) {</span>
+<span class="fc" id="L59">            throw new IllegalArgumentException(&quot;Mật khẩu không chính xác.&quot;);</span>
+        }
+
+<span class="fc" id="L62">        this.currentUser = user;</span>
+<span class="fc" id="L63">        return user;</span>
+    }
+
+    public void logout() {
+<span class="fc" id="L67">        this.currentUser = null;</span>
+<span class="fc" id="L68">    }</span>
+
+    public User getCurrentUser() {
+<span class="fc" id="L71">        return currentUser;</span>
+    }
+
+    public boolean isAdminLoggedIn() {
+<span class="pc bpc" id="L75" title="1 of 4 branches missed.">        return currentUser != null &amp;&amp; currentUser.getRole() == Role.ADMIN;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

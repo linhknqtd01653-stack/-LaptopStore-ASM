@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laptop Store - Đăng nhập</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <section class="auth-wrapper card">
+      <h1>Đăng nhập hệ thống</h1>
+      <p class="auth-subtitle">Đăng nhập bằng tên đăng nhập hoặc email đã đăng ký</p>
+
+      <div id="login-alert" class="alert" role="alert"></div>
+
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label for="login-identifier">Tên đăng nhập hoặc Email</label>
+          <input id="login-identifier" name="identifier" type="text" class="form-control" placeholder="Nhập username hoặc email" />
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Mật khẩu</label>
+          <input id="login-password" name="password" type="password" class="form-control" placeholder="Nhập mật khẩu" />
+        </div>
+
+        <button id="btn-login" type="submit" class="btn btn-primary" style="width: 100%;">Đăng nhập</button>
+      </form>
+
+      <div class="demo-box">
+        <strong>Tài khoản mẫu phục vụ kiểm thử:</strong><br />
+        • Admin: <code>admin</code> / <code>Admin@123</code><br />
+        • Khách hàng: <code>user01</code> / <code>User@1234</code>
+      </div>
+
+      <p style="margin-top: 16px; text-align: center; font-size: 14px;">
+        Chưa có tài khoản? <a href="register.html" style="color: var(--primary); font-weight: 600;">Đăng ký ngay</a>
+      </p>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      LaptopStoreUI.renderHeader("login");
+      LaptopStoreUI.renderFooter();
+
+      const form = document.getElementById("login-form");
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const identifier = document.getElementById("login-identifier").value;
+        const password = document.getElementById("login-password").value;
+
+        const res = LaptopStoreAuth.loginUser(identifier, password);
+        if (!res.success) {
+          LaptopStoreUI.showAlert("login-alert", res.message, "error");
+          return;
+        }
+        window.location.href = res.redirectUrl;
+      });
+    });
+  </script>
+</body>
+</html>

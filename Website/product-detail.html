@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laptop Store - Chi tiết sản phẩm</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <div style="margin-bottom: 18px;">
+      <a href="products.html" class="btn btn-outline btn-sm">&larr; Quay lại danh sách sản phẩm</a>
+    </div>
+
+    <div id="detail-alert" class="alert" role="alert"></div>
+    <div id="detail-container"></div>
+
+    <section id="related-section" style="margin-top: 44px; display: none;">
+      <div class="section-header">
+        <h2 class="section-title">Sản phẩm gợi ý khác</h2>
+        <a href="products.html" class="btn btn-outline btn-sm">Xem tất cả &rarr;</a>
+      </div>
+      <div id="related-products" class="product-grid"></div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      LaptopStoreUI.renderHeader("products");
+      LaptopStoreUI.renderFooter();
+
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id");
+      const product = LaptopStoreProducts.getProductById(id);
+      const container = document.getElementById("detail-container");
+
+      if (!product) {
+        container.innerHTML = `<div class="card"><h2>Không tìm thấy sản phẩm</h2><p style="margin-top:8px;">Sản phẩm bạn yêu cầu không tồn tại hoặc đã bị xóa.</p></div>`;
+        return;
+      }
+
+      const hasDiscount = product.originalPrice && product.originalPrice > product.price;
+      const discountPercent = hasDiscount
+        ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+        : 0;
+      const specParts = String(product.specs || "").split("|").map((s) => s.trim()).filter(Boolean);
+      const specLabels = ["Vi xử lý (CPU)", "Bộ nhớ (RAM)", "Ổ cứng (SSD)", "Đồ họa (GPU)", "Màn hình / Thiết kế"];
+      const stockClass = product.stock > 0 ? "in-stock" : "out-stock";
+
+      container.innerHTML = `
+        <div class="detail-grid">
+          <div class="detail-img-box">
+            <img src="${LaptopStoreUI.escapeHtml(product.image)}" onerror="this.onerror=null;this.src='assets/laptop-default.jpg';" alt="${LaptopStoreUI.escapeHtml(product.name)}" />
+          </div>
+          <div class="card">
+            <div class="card-top-row" style="margin-bottom: 10px;">
+              <span class="brand-badge">${LaptopStoreUI.escapeHtml(product.brand)}</span>
+              <span class="stock-pill ${stockClass}">${product.stock > 0 ? "Sẵn hàng giao ngay" : "Tạm hết hàng"}</span>
+            </div>
+            <h1 id="detail-name" style="margin-bottom: 8px; font-size: 28px;">${LaptopStoreUI.escapeHtml(product.name)}</h1>
+            <p style="color: var(--text-muted); font-size: 14px;">
+              Mã sản phẩm: <strong id="detail-id">${LaptopStoreUI.escapeHtml(product.id)}</strong> |
+              Tồn kho: <strong id="detail-stock">${product.stock}</strong> máy |
+              Đánh giá: <strong>★ ${product.rating || "4.8"}</strong>
+            </p>
+            <div class="price-row" style="margin: 16px 0;">
+              <div id="detail-price" class="product-price" style="font-size: 28px;">
+                ${LaptopStoreStorage.formatCurrency(product.price)}
+              </div>
+              ${hasDiscount ? `<div class="product-old-price" style="font-size: 16px;">${LaptopStoreStorage.formatCurrency(product.originalPrice)}</div>` : ""}
+              ${discountPercent > 0 ? `<span class="stock-pill out-stock">Tiết kiệm ${discountPercent}%</span>` : ""}
+            </div>
+            <p id="detail-description" style="color: var(--text-secondary);">${LaptopStoreUI.escapeHtml(product.description)}</p>
+            <div class="specs-box">
+              <strong>Thông số kỹ thuật chi tiết:</strong>
+              <p id="detail-specs" style="margin-top: 6px; color: var(--text-muted); font-size: 13px;">${LaptopStoreUI.escapeHtml(product.specs)}</p>
+              <ul class="specs-list">
+                ${specParts
+                  .map((val, idx) => `<li><span>${specLabels[idx] || "Thông số khác"}</span><strong>${LaptopStoreUI.escapeHtml(val)}</strong></li>`)
+                  .join("")}
+              </ul>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+              <label for="detail-qty"><strong>Số lượng:</strong></label>
+              <div class="qty-control">
+                <button id="btn-detail-qty-dec" type="button" class="btn btn-secondary btn-sm">-</button>
+                <input id="detail-qty" type="number" class="form-control" style="width: 72px; text-align: center;" value="1" min="1" max="${Math.max(1, product.stock)}" />
+                <button id="btn-detail-qty-inc" type="button" class="btn btn-secondary btn-sm">+</button>
+              </div>
+              <button id="btn-detail-add-cart" type="button" class="btn btn-primary" ${product.stock <= 0 ? "disabled" : ""}>
+                Thêm vào giỏ hàng
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const qtyInput = document.getElementById("detail-qty");
+      document.getElementById("btn-detail-qty-dec").addEventListener("click", () => {
+        const cur = Number(qtyInput.value) || 1;
+        if (cur > 1) qtyInput.value = String(cur - 1);
+      });
+      document.getElementById("btn-detail-qty-inc").addEventListener("click", () => {
+        const cur = Number(qtyInput.value) || 1;
+        if (cur < Math.max(1, product.stock)) qtyInput.value = String(cur + 1);
+      });
+
+      document.getElementById("btn-detail-add-cart").addEventListener("click", () => {
+        const qty = Number(qtyInput.value);
+        const res = LaptopStoreCart.addToCart(product.id, qty);
+        LaptopStoreUI.showAlert("detail-alert", res.message, res.success ? "success" : "error");
+        LaptopStoreUI.updateCartBadge();
+      });
+
+      const related = LaptopStoreProducts.getAllProducts().filter((p) => p.id !== product.id).slice(0, 4);
+      if (related.length > 0) {
+        const relSection = document.getElementById("related-section");
+        const relGrid = document.getElementById("related-products");
+        relSection.style.display = "block";
+        relGrid.innerHTML = related.map(LaptopStoreUI.createProductCardHtml).join("");
+        relGrid.addEventListener("click", (e) => {
+          const btn = e.target.closest(".btn-add-cart");
+          if (!btn) return;
+          const res = LaptopStoreCart.addToCart(btn.dataset.id, 1);
+          LaptopStoreUI.showAlert("detail-alert", res.message, res.success ? "success" : "error");
+          LaptopStoreUI.updateCartBadge();
+        });
+      }
+    });
+  </script>
+</body>
+</html>

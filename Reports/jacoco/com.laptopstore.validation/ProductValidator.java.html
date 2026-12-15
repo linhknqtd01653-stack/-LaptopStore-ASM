@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProductValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">LaptopStore-UnitTest</a> &gt; <a href="index.source.html" class="el_package">com.laptopstore.validation</a> &gt; <span class="el_source">ProductValidator.java</span></div><h1>ProductValidator.java</h1><pre class="source lang-java linenums">package com.laptopstore.validation;
+
+import com.laptopstore.model.Product;
+
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Kiểm tra hợp lệ dữ liệu sản phẩm theo quy tắc BR-01 đến BR-06.
+ */
+<span class="fc" id="L12">public class ProductValidator {</span>
+
+    public static final int MAX_PRODUCTS = 8;
+<span class="fc" id="L15">    public static final Set&lt;String&gt; SUPPORTED_BRANDS = Set.of(</span>
+            &quot;ASUS&quot;, &quot;Dell&quot;, &quot;HP&quot;, &quot;Lenovo&quot;, &quot;Acer&quot;, &quot;MSI&quot;, &quot;MacBook&quot;
+    );
+<span class="fc" id="L18">    private static final Pattern PRODUCT_ID_PATTERN = Pattern.compile(&quot;^[A-Z0-9-]{3,20}$&quot;);</span>
+
+    public void validateForCreate(Product product, List&lt;Product&gt; existingProducts) {
+<span class="pc bpc" id="L21" title="1 of 2 branches missed.">        if (product == null) {</span>
+<span class="nc" id="L22">            throw new IllegalArgumentException(&quot;Thông tin sản phẩm không được null.&quot;);</span>
+        }
+<span class="fc bfc" id="L24" title="All 2 branches covered.">        if (existingProducts.size() &gt;= MAX_PRODUCTS) {</span>
+<span class="fc" id="L25">            throw new IllegalStateException(&quot;Không thể thêm sản phẩm: Đã đạt giới hạn tối đa 8 sản phẩm.&quot;);</span>
+        }
+<span class="fc" id="L27">        String normalizedId = normalizeAndValidateId(product.getId());</span>
+<span class="fc" id="L28">        boolean duplicate = existingProducts.stream()</span>
+<span class="fc" id="L29">                .anyMatch(p -&gt; p.getId().equalsIgnoreCase(normalizedId));</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (duplicate) {</span>
+<span class="fc" id="L31">            throw new IllegalArgumentException(&quot;Mã sản phẩm đã tồn tại.&quot;);</span>
+        }
+<span class="fc" id="L33">        validateCommonFields(product);</span>
+<span class="fc" id="L34">    }</span>
+
+    public void validateForUpdate(Product product) {
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">        if (product == null) {</span>
+<span class="nc" id="L38">            throw new IllegalArgumentException(&quot;Thông tin sản phẩm không được null.&quot;);</span>
+        }
+<span class="fc" id="L40">        normalizeAndValidateId(product.getId());</span>
+<span class="fc" id="L41">        validateCommonFields(product);</span>
+<span class="fc" id="L42">    }</span>
+
+    public String normalizeAndValidateId(String rawId) {
+<span class="pc bpc" id="L45" title="2 of 4 branches missed.">        if (rawId == null || rawId.trim().isEmpty()) {</span>
+<span class="nc" id="L46">            throw new IllegalArgumentException(&quot;Mã sản phẩm không được để trống.&quot;);</span>
+        }
+<span class="fc" id="L48">        String normalized = rawId.trim().toUpperCase();</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        if (!PRODUCT_ID_PATTERN.matcher(normalized).matches()) {</span>
+<span class="nc" id="L50">            throw new IllegalArgumentException(</span>
+                    &quot;Mã sản phẩm phải từ 3-20 ký tự, chỉ gồm chữ in hoa, số và dấu gạch ngang.&quot;
+            );
+        }
+<span class="fc" id="L54">        return normalized;</span>
+    }
+
+    private void validateCommonFields(Product product) {
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        String name = product.getName() == null ? &quot;&quot; : product.getName().trim();</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (name.isEmpty()) {</span>
+<span class="fc" id="L60">            throw new IllegalArgumentException(&quot;Tên sản phẩm không được để trống.&quot;);</span>
+        }
+<span class="pc bpc" id="L62" title="1 of 4 branches missed.">        if (name.length() &lt; 3 || name.length() &gt; 120) {</span>
+<span class="fc" id="L63">            throw new IllegalArgumentException(&quot;Tên sản phẩm phải từ 3 đến 120 ký tự.&quot;);</span>
+        }
+
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        String brand = product.getBrand() == null ? &quot;&quot; : product.getBrand().trim();</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (!SUPPORTED_BRANDS.contains(brand)) {</span>
+<span class="fc" id="L68">            throw new IllegalArgumentException(</span>
+                    &quot;Thương hiệu không hợp lệ. Vui lòng chọn thương hiệu được hỗ trợ.&quot;
+            );
+        }
+
+<span class="pc bpc" id="L73" title="1 of 4 branches missed.">        if (Double.isNaN(product.getPrice()) || product.getPrice() &lt;= 0) {</span>
+<span class="fc" id="L74">            throw new IllegalArgumentException(&quot;Giá sản phẩm phải lớn hơn 0.&quot;);</span>
+        }
+
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (product.getStock() &lt; 0) {</span>
+<span class="fc" id="L78">            throw new IllegalArgumentException(&quot;Số lượng tồn kho không được âm.&quot;);</span>
+        }
+<span class="fc" id="L80">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,11 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+LaptopStore-UnitTest,com.laptopstore.validation,ProductValidator,22,151,8,24,4,34,8,15,0,7
+LaptopStore-UnitTest,com.laptopstore.validation,AuthValidator,41,102,14,22,7,27,14,8,0,4
+LaptopStore-UnitTest,com.laptopstore.model,Role,0,15,0,0,0,3,0,1,0,1
+LaptopStore-UnitTest,com.laptopstore.model,CartItem,0,27,0,0,0,9,0,5,0,5
+LaptopStore-UnitTest,com.laptopstore.model,User,30,36,0,0,15,13,8,6,8,6
+LaptopStore-UnitTest,com.laptopstore.model,Product,36,90,4,0,8,34,6,17,4,17
+LaptopStore-UnitTest,com.laptopstore.service,CartService,26,196,6,22,6,47,7,18,1,10
+LaptopStore-UnitTest,com.laptopstore.service,ProductService,51,394,27,25,7,75,25,18,1,16
+LaptopStore-UnitTest,com.laptopstore.service,UserService,11,127,6,10,2,26,6,13,0,11
+LaptopStore-UnitTest,com.laptopstore.service,AuthService,0,133,1,9,0,28,1,12,0,8

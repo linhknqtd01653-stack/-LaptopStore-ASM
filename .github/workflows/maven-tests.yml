@@ -1,0 +1,113 @@
+name: Laptop Store - Maven Unit & Selenium Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      test_mode:
+        description: "Chế độ chạy kiểm thử"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - smoke
+
+jobs:
+  unit-tests:
+    name: Job 1 - JUnit 5 Unit Tests & JaCoCo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: "temurin"
+          cache: "maven"
+
+      - name: Run Unit Tests (All or Smoke)
+        working-directory: LaptopStore-UnitTest
+        run: |
+          if [ "${{ github.event.inputs.test_mode }}" = "smoke" ]; then
+            mvn -B test -Dgroups=smoke
+          else
+            mvn -B clean test
+          fi
+
+      - name: Upload Unit Test & JaCoCo Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-and-jacoco-reports
+          path: |
+            LaptopStore-UnitTest/target/surefire-reports/
+            LaptopStore-UnitTest/target/site/jacoco/
+
+      - name: Notify on Unit Test Failure
+        if: failure()
+        run: |
+          echo "::error::Unit Tests thất bại! Vui lòng tải Artifact 'unit-test-and-jacoco-reports' để kiểm tra chi tiết."
+          echo "### Unit Tests Failed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Kiểm thử đơn vị JUnit 5 có lỗi. Hãy xem Surefire report trong Artifacts." >> "$GITHUB_STEP_SUMMARY"
+
+  selenium-tests:
+    name: Job 2 - Selenium UI Automation & Smoke Tests
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: "temurin"
+          cache: "maven"
+
+      - name: Verify Google Chrome installation
+        run: google-chrome --version
+
+      - name: Start Static HTTP Server for Website
+        run: |
+          nohup python3 -m http.server 8080 --directory Website > /tmp/website.log 2>&1 &
+          for i in $(seq 1 15); do
+            if curl -s -o /dev/null http://127.0.0.1:8080/index.html; then
+              echo "Website server ready on http://127.0.0.1:8080"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Website server failed to start"
+          exit 1
+
+      - name: Run Smoke Test Group (Selenium)
+        working-directory: LaptopStore-SeleniumTest
+        run: mvn -B test -Dgroups=smoke -Dheadless=true -Dbase.url=http://127.0.0.1:8080
+
+      - name: Run Full Selenium Regression Suite
+        if: github.event.inputs.test_mode != 'smoke'
+        working-directory: LaptopStore-SeleniumTest
+        run: mvn -B test -Dheadless=true -Dbase.url=http://127.0.0.1:8080
+
+      - name: Upload Selenium ExtentReports & Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-extent-reports
+          path: |
+            Reports/
+            LaptopStore-SeleniumTest/target/surefire-reports/
+
+      - name: Notify on Selenium Test Failure
+        if: failure()
+        run: |
+          echo "::error::Selenium Automation Tests thất bại! Vui lòng xem ExtentReport và ảnh chụp màn hình trong Artifacts."
+          echo "### Selenium Automation Tests Failed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Tải artifact **selenium-extent-reports** để xem ExtentReport HTML và ảnh chụp màn hình lỗi." >> "$GITHUB_STEP_SUMMARY"

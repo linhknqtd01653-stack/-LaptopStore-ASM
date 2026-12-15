@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laptop Store - Hệ thống bán lẻ Laptop Chính hãng</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <span class="hero-tag">BỘ SƯU TẬP LAPTOP FLAGSHIP 2026</span>
+        <h1>Nâng Tầm Hiệu Suất Với Laptop Chính Hãng Cao Cấp</h1>
+        <p>Khám phá các dòng laptop gaming, đồ họa và doanh nhân mỏng nhẹ từ ASUS, Dell, HP, Lenovo, Acer, MSI và Apple MacBook.</p>
+        <form id="home-search-form" class="hero-search" novalidate>
+          <input id="home-search-input" type="text" placeholder="Tìm theo tên laptop (ví dụ: ROG, MacBook, XPS)..." />
+          <button id="btn-home-search" type="submit" class="btn btn-primary">Tìm kiếm</button>
+        </form>
+        <div class="hero-highlights">
+          <span>✔ Bảo hành chính hãng 24 tháng</span>
+          <span>✔ Trả góp 0% lãi suất</span>
+          <span>✔ Giao hỏa tốc 2 giờ</span>
+        </div>
+      </div>
+      <div class="hero-media">
+        <img src="assets/hero-laptop.jpg" onerror="this.onerror=null;this.src='assets/hero-laptop.svg';" alt="Laptop Flagship 2026" />
+      </div>
+    </section>
+
+    <div id="home-alert" class="alert" role="alert"></div>
+
+    <section class="brand-showcase">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Thương hiệu nổi bật</h2>
+          <p class="section-subtitle">Chọn nhanh theo hãng sản xuất bạn yêu thích</p>
+        </div>
+        <a href="products.html" class="btn btn-outline btn-sm">Xem tất cả &rarr;</a>
+      </div>
+      <div class="brand-pills">
+        <a href="products.html?brand=ASUS" class="brand-tile">ASUS <small>ROG &amp; Zenbook</small></a>
+        <a href="products.html?brand=Dell" class="brand-tile">Dell <small>XPS &amp; Inspiron</small></a>
+        <a href="products.html?brand=HP" class="brand-tile">HP <small>Spectre &amp; Envy</small></a>
+        <a href="products.html?brand=Lenovo" class="brand-tile">Lenovo <small>ThinkPad</small></a>
+        <a href="products.html?brand=Acer" class="brand-tile">Acer <small>Nitro Gaming</small></a>
+        <a href="products.html?brand=MSI" class="brand-tile">MSI <small>Katana Series</small></a>
+        <a href="products.html?brand=MacBook" class="brand-tile">MacBook <small>Apple Silicon</small></a>
+      </div>
+    </section>
+
+    <section style="margin-bottom: 40px;">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Sản phẩm bán chạy</h2>
+          <p class="section-subtitle">Những mẫu laptop được khách hàng lựa chọn nhiều nhất tháng này</p>
+        </div>
+      </div>
+      <div id="bestseller-products" class="product-grid"></div>
+    </section>
+
+    <section class="promo-banner">
+      <div>
+        <h2>Tuần lễ Ưu đãi Laptop Tựu Trường &amp; Doanh Nghiệp</h2>
+        <p>Giảm trực tiếp đến 4.000.000 ₫ cho các dòng laptop học tập, văn phòng và RTX 40-Series.</p>
+      </div>
+      <a href="products.html?sort=price_asc" class="btn btn-promo">Săn ưu đãi ngay &rarr;</a>
+    </section>
+
+    <section>
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Sản phẩm nổi bật</h2>
+          <p class="section-subtitle">Toàn bộ danh mục chính hãng sẵn sàng giao ngay</p>
+        </div>
+        <a href="products.html" class="btn btn-outline">Xem tất cả sản phẩm &rarr;</a>
+      </div>
+      <div id="featured-products" class="product-grid"></div>
+    </section>
+
+    <section class="trust-grid">
+      <div class="trust-item">
+        <strong>100% Chính hãng</strong>
+        <p>Đầy đủ hóa đơn VAT, nguyên seal từ nhà phân phối ủy quyền.</p>
+      </div>
+      <div class="trust-item">
+        <strong>Đổi trả trong 15 ngày</strong>
+        <p>Hỗ trợ đổi mới 1-1 nhanh chóng nếu phát sinh lỗi phần cứng.</p>
+      </div>
+      <div class="trust-item">
+        <strong>Trả góp 0% linh hoạt</strong>
+        <p>Duyệt hồ sơ nhanh trong 15 phút qua thẻ tín dụng hoặc CCCD.</p>
+      </div>
+      <div class="trust-item">
+        <strong>Hỗ trợ kỹ thuật trọn đời</strong>
+        <p>Miễn phí cài đặt phần mềm và vệ sinh tản nhiệt định kỳ.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      LaptopStoreUI.renderHeader("home");
+      LaptopStoreUI.renderFooter();
+
+      const allProducts = LaptopStoreProducts.getAllProducts().slice(0, 8);
+      const bestsellers = allProducts.filter((p) => p.isBestseller).slice(0, 4);
+      const bestsellerGrid = document.getElementById("bestseller-products");
+      const featuredContainer = document.getElementById("featured-products");
+
+      bestsellerGrid.innerHTML = (bestsellers.length > 0 ? bestsellers : allProducts.slice(0, 4))
+        .map(LaptopStoreUI.createProductCardHtml)
+        .join("");
+      featuredContainer.innerHTML = allProducts.map(LaptopStoreUI.createProductCardHtml).join("");
+
+      function handleAddCart(e) {
+        const btn = e.target.closest(".btn-add-cart");
+        if (!btn) return;
+        const result = LaptopStoreCart.addToCart(btn.dataset.id, 1);
+        LaptopStoreUI.showAlert("home-alert", result.message, result.success ? "success" : "error");
+        LaptopStoreUI.updateCartBadge();
+      }
+
+      bestsellerGrid.addEventListener("click", handleAddCart);
+      featuredContainer.addEventListener("click", handleAddCart);
+
+      document.getElementById("home-search-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = document.getElementById("home-search-input").value.trim();
+        window.location.href = q ? `products.html?q=${encodeURIComponent(q)}` : "products.html";
+      });
+    });
+  </script>
+</body>
+</html>

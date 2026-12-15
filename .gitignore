@@ -1,0 +1,42 @@
+# Maven build outputs
+LaptopStore-UnitTest/target/
+LaptopStore-SeleniumTest/target/
+**/target/
+
+# IDE & Editor files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS, Office lock files & temp files
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.tmp
+*.bak
+*.swp
+~$*.docx
+~$*.xlsx
+~$*.pptx
+_test_cases_print.html
+
+# Sensitive credentials, secrets & local environment files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.pfx
+credentials.json
+*secret*.json
+*token*.txt
+
+# Optional local driver/browser cache
+.wdm/

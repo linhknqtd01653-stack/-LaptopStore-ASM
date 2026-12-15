@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laptop Store - Danh sách sản phẩm</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="container">
+    <div class="section-header">
+      <div>
+        <h1 class="section-title">Danh sách sản phẩm Laptop</h1>
+        <p id="product-count-info" class="section-subtitle">Hiển thị tối đa 8 sản phẩm chính hãng</p>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <input id="search-input" class="form-control" type="text" placeholder="Tìm theo tên hoặc mã sản phẩm..." />
+      <select id="brand-filter" class="form-control" aria-label="Lọc theo thương hiệu">
+        <option value="ALL">Tất cả thương hiệu</option>
+        <option value="ASUS">ASUS</option>
+        <option value="Dell">Dell</option>
+        <option value="HP">HP</option>
+        <option value="Lenovo">Lenovo</option>
+        <option value="Acer">Acer</option>
+        <option value="MSI">MSI</option>
+        <option value="MacBook">MacBook</option>
+      </select>
+      <select id="sort-select" class="form-control" aria-label="Sắp xếp theo giá">
+        <option value="default">Sắp xếp: Mặc định</option>
+        <option value="price_asc">Giá tăng dần</option>
+        <option value="price_desc">Giá giảm dần</option>
+      </select>
+      <button id="btn-reset-filter" type="button" class="btn btn-secondary">Đặt lại</button>
+    </div>
+
+    <div id="products-alert" class="alert" role="alert"></div>
+    <div id="product-grid" class="product-grid"></div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      LaptopStoreUI.renderHeader("products");
+      LaptopStoreUI.renderFooter();
+
+      const searchInput = document.getElementById("search-input");
+      const brandFilter = document.getElementById("brand-filter");
+      const sortSelect = document.getElementById("sort-select");
+      const resetBtn = document.getElementById("btn-reset-filter");
+      const grid = document.getElementById("product-grid");
+      const countInfo = document.getElementById("product-count-info");
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("q")) {
+        searchInput.value = params.get("q");
+      }
+      if (params.get("brand")) {
+        const brandParam = params.get("brand");
+        const hasOption = Array.from(brandFilter.options).some((opt) => opt.value === brandParam);
+        if (hasOption) brandFilter.value = brandParam;
+      }
+      if (params.get("sort")) {
+        const sortParam = params.get("sort");
+        const hasSort = Array.from(sortSelect.options).some((opt) => opt.value === sortParam);
+        if (hasSort) sortSelect.value = sortParam;
+      }
+
+      function renderList() {
+        const items = LaptopStoreProducts.queryProducts({
+          search: searchInput.value,
+          brand: brandFilter.value,
+          sort: sortSelect.value
+        });
+        countInfo.textContent = `Đang hiển thị ${items.length} / tối đa 8 sản phẩm`;
+        if (items.length === 0) {
+          grid.innerHTML = `<div class="card"><p>Không tìm thấy laptop phù hợp với tiêu chí tìm kiếm.</p></div>`;
+          return;
+        }
+        grid.innerHTML = items.map(LaptopStoreUI.createProductCardHtml).join("");
+      }
+
+      searchInput.addEventListener("input", renderList);
+      brandFilter.addEventListener("change", renderList);
+      sortSelect.addEventListener("change", renderList);
+      resetBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        brandFilter.value = "ALL";
+        sortSelect.value = "default";
+        LaptopStoreUI.hideAlert("products-alert");
+        renderList();
+      });
+
+      grid.addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-add-cart");
+        if (!btn) return;
+        const result = LaptopStoreCart.addToCart(btn.dataset.id, 1);
+        LaptopStoreUI.showAlert("products-alert", result.message, result.success ? "success" : "error");
+        LaptopStoreUI.updateCartBadge();
+      });
+
+      renderList();
+    });
+  </script>
+</body>
+</html>

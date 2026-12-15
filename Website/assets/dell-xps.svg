@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <defs>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="400" y2="260" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FAFC"/>
+      <stop offset="1" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="scr" x1="80" y1="35" x2="320" y2="175" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0284C7"/>
+      <stop offset="1" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" rx="16" fill="url(#cardBg)"/>
+  <rect x="70" y="28" width="260" height="156" rx="10" fill="#0F172A" stroke="#334155" stroke-width="3"/>
+  <rect x="80" y="38" width="240" height="136" rx="5" fill="url(#scr)"/>
+  <text x="200" y="96" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">DELL</text>
+  <text x="200" y="122" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#E2E8F0">XPS 13 9340</text>
+  <rect x="130" y="136" width="140" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.18"/>
+  <text x="200" y="151" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Core Ultra 7 • 3K</text>
+  <path d="M40 190h320l-20 22H60l-20-22z" fill="#94A3B8"/>
+  <rect x="160" y="193" width="80" height="5" rx="2.5" fill="#64748B"/>
+  <text x="200" y="238" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#334155">DELL — XPS 13 9340</text>
+</svg>
